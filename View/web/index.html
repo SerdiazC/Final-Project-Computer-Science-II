@@ -942,37 +942,42 @@
             </div>
         </div>
 
-        <section class="grafo-area-trabajo">
-            <div class="grafo-area-cabecera">
-                <h3 id="grafoTituloLienzo">Grafo compartido</h3>
-                <div class="arbol-controles">
-                    <button id="grafoZoomMenos" class="gris zoom-boton" title="Alejar">−</button>
-                    <span id="grafoZoomEtiqueta" class="zoom-etiqueta">Encajar</span>
-                    <button id="grafoZoomMas" class="gris zoom-boton" title="Acercar">+</button>
-                    <button id="grafoZoomEncajar">Encajar</button>
+        <div class="grafo-area-resultado">
+            <section class="grafo-area-trabajo">
+                <div class="grafo-area-cabecera">
+                    <h3 id="grafoTituloLienzo">Grafo compartido</h3>
+                    <div class="arbol-controles">
+                        <button id="grafoZoomMenos" class="gris zoom-boton" title="Alejar">−</button>
+                        <span id="grafoZoomEtiqueta" class="zoom-etiqueta">Encajar</span>
+                        <button id="grafoZoomMas" class="gris zoom-boton" title="Acercar">+</button>
+                        <button id="grafoZoomEncajar">Encajar</button>
+                    </div>
                 </div>
-            </div>
-            <div class="piloto piloto-arbol">
-                <div class="arbol-marco" id="grafoMarco">
-                    <div id="grafoVisual" class="arbol-contenido"></div>
+                <div class="piloto piloto-arbol">
+                    <div class="arbol-marco" id="grafoMarco">
+                        <div id="grafoVisual" class="arbol-contenido"></div>
+                    </div>
                 </div>
-            </div>
-            <div class="grafo-leyenda">
-                <span class="leyenda-item"><i class="leyenda-huff hoja"></i>Vértice</span>
-                <span class="leyenda-item"><i class="grafo-muestra-linea"></i>Arista</span>
-                <span class="leyenda-item"><i class="grafo-muestra-resaltada"></i>Resaltado por el algoritmo</span>
-            </div>
-        </section>
+                <div class="grafo-leyenda">
+                    <span class="leyenda-item"><i class="leyenda-huff hoja"></i>Vértice</span>
+                    <span class="leyenda-item"><i class="grafo-muestra-linea"></i>Arista</span>
+                    <span class="leyenda-item"><i class="grafo-muestra-resaltada"></i>Resaltado por el algoritmo</span>
+                </div>
+            </section>
 
-        <section class="grafo-resultado-panel">
-            <div class="grafo-resultado-cabecera">
-                <h3>Resultado y proceso</h3>
-            </div>
-            <div id="grafoResultado" class="aviso">Seleccione una operación.</div>
-            <div id="grafoListaPasos" class="lista-pasos"></div>
-        </section>
-
-        <div id="grafoMatrices" class="grafo-matrices"></div>
+            <section class="grafo-resultado-panel">
+                <div class="grafo-resultado-cabecera">
+                    <h3>Resultado</h3>
+                    <button id="grafoBtnProcedimiento" class="gris"
+                        aria-expanded="false" aria-controls="grafoProcedimiento">Procedimiento</button>
+                </div>
+                <div id="grafoResultado" class="aviso">Seleccione una operación.</div>
+                <div id="grafoMatrices" class="grafo-matrices"></div>
+                <div id="grafoProcedimiento" class="grafo-procedimiento" hidden>
+                    <div id="grafoListaPasos" class="lista-pasos"></div>
+                </div>
+            </section>
+        </div>
     </section>
 
     <!-- ============ VISTA: PLACEHOLDER (SIN FUNCIONALIDAD) ============ -->

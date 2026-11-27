@@ -2218,15 +2218,29 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     #vista-grafos .grafo-controles {
         grid-template-columns: 1fr;
     }
+
+    #vista-grafos .grafo-area-resultado {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Grafo y resultado, uno al lado del otro. */
+#vista-grafos .grafo-area-resultado {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 12px;
+    margin-top: 12px;
+    align-items: start;
 }
 
 #vista-grafos .grafo-area-trabajo,
 #vista-grafos .grafo-resultado-panel {
-    margin-top: 12px;
+    margin-top: 0;
     padding: 12px 14px 14px;
     border: 1px solid var(--borde);
     border-radius: 14px;
     background: #ffffff;
+    min-width: 0;
 }
 
 #vista-grafos .grafo-area-cabecera,
@@ -2274,9 +2288,28 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     margin: 0 0 10px;
 }
 
+/* Las rutas se leen completas; el resumen crece con su contenido. */
+#vista-grafos .grafo-resultado-linea {
+    padding: 2px 0 2px 10px;
+    border-left: 2px solid #cde8e6;
+    margin-top: 4px;
+    font-size: 0.86rem;
+}
+
 #vista-grafos .grafo-resultado-panel .lista-pasos {
-    height: min(26vh, 240px);
-    max-height: min(26vh, 240px);
+    height: auto;
+    max-height: none;
+    overflow: visible;
+}
+
+#vista-grafos .grafo-procedimiento {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--borde);
+}
+
+#vista-grafos .grafo-procedimiento[hidden] {
+    display: none;
 }
 
 @media (max-width: 860px) {

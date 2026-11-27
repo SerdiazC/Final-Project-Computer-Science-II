@@ -46,7 +46,7 @@ public final class AlgoritmosRutas {
         int[] contador = {0};
         ResultadoGrafo resultado = new ResultadoGrafo("texto",
                 "Dijkstra desde " + origen,
-                "Ruta mínima calculada con Dijkstra.");
+                "Rutas mínimas desde " + origen + " calculadas con Dijkstra.");
         resultado.paso(new PasoGrafo(++contador[0],
                 "Inicio desde vértice " + origen + ". Distancias iniciales: "
                 + formatearDistancias(nombres, distancias)));
@@ -220,6 +220,15 @@ public final class AlgoritmosRutas {
         resultado.linea("Resultado final: "
                 + formatearDistancias(nombres, distancias));
         resultado.linea("Ciclo negativo: " + (cicloNegativo ? "sí" : "no"));
+        resultado.linea("Rutas mínimas desde " + origen + ":");
+        for (String nombre : nombres) {
+            List<String> camino = cicloNegativo ? new ArrayList<>()
+                    : reconstruir(predecesores, origen, nombre);
+            String texto = camino.isEmpty() ? "sin ruta"
+                    : UtilGrafos.unir(camino, " → ");
+            resultado.linea(nombre + ": " + UtilGrafos.numero(distancias.get(nombre))
+                    + "  (" + texto + ")");
+        }
         for (String nombre : nombres) {
             if (distancias.get(nombre) < Double.POSITIVE_INFINITY) {
                 resultado.resaltarVertice(nombre);
@@ -237,7 +246,8 @@ public final class AlgoritmosRutas {
         }
         resultado.setMensaje(cicloNegativo
                 ? "Bellman-Ford terminó: se detectó un ciclo de peso negativo."
-                : "Bellman-Ford terminó correctamente.");
+                : "Rutas mínimas desde " + origen
+                        + " calculadas con Bellman-Ford.");
         return resultado;
     }
 
@@ -282,10 +292,13 @@ public final class AlgoritmosRutas {
         int n = nombres.length;
         double[][] distancias = new double[n][n];
         boolean[][] alcance = new boolean[n][n];
+        int[][] siguiente = new int[n][n];
         for (int i = 0; i < n; i++) {
             Arrays.fill(distancias[i], Double.POSITIVE_INFINITY);
+            Arrays.fill(siguiente[i], -1);
             distancias[i][i] = 0;
             alcance[i][i] = true;
+            siguiente[i][i] = i;
         }
         Map<String, Integer> indice = new HashMap<>();
         for (int i = 0; i < n; i++) {
@@ -301,15 +314,20 @@ public final class AlgoritmosRutas {
             if (!grafo.isDirigido()) {
                 alcance[j][i] = true;
             }
-            distancias[i][j] = Math.min(distancias[i][j], a.getPeso());
-            if (!grafo.isDirigido()) {
-                distancias[j][i] = Math.min(distancias[j][i], a.getPeso());
+            if (a.getPeso() < distancias[i][j]) {
+                distancias[i][j] = a.getPeso();
+                siguiente[i][j] = j;
+            }
+            if (!grafo.isDirigido() && a.getPeso() < distancias[j][i]) {
+                distancias[j][i] = a.getPeso();
+                siguiente[j][i] = i;
             }
         }
 
         int[] contador = {0};
         ResultadoGrafo resultado = new ResultadoGrafo("matrices",
-                "Floyd-Warshall", "Matrices de distancias mínimas generadas.");
+                "Floyd-Warshall",
+                "Rutas mínimas entre todos los pares calculadas.");
         resultado.paso(new PasoGrafo(++contador[0], "Matriz Inicial"));
         resultado.matriz(matrizDistancias(nombres, distancias, "Iteración 0"));
         double[][][] instantaneas = new double[n + 1][][];
@@ -324,6 +342,7 @@ public final class AlgoritmosRutas {
                         if (candidato < distancias[i][j]) {
                             distancias[i][j] = candidato;
                             alcance[i][j] = true;
+                            siguiente[i][j] = siguiente[i][k];
                             cambios++;
                         }
                     }
@@ -346,6 +365,18 @@ public final class AlgoritmosRutas {
             resultado.matriz(matrizDistancias(nombres, instantaneas[n],
                     "Matriz Final"));
         }
+        resultado.linea("Rutas mínimas entre pares (distancia):");
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (i == j || distancias[i][j] == Double.POSITIVE_INFINITY) {
+                    continue;
+                }
+                List<String> camino = rutaFloyd(nombres, siguiente, i, j);
+                resultado.linea(nombres[i] + " → " + nombres[j] + ": "
+                        + UtilGrafos.numero(distancias[i][j]) + "  ("
+                        + UtilGrafos.unir(camino, " → ") + ")");
+            }
+        }
         boolean fuertementeConexo = true;
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
@@ -357,6 +388,25 @@ public final class AlgoritmosRutas {
         resultado.linea("Grafo fuertemente conexo: "
                 + (fuertementeConexo ? "sí" : "no"));
         return resultado;
+    }
+
+    /** Reconstruye la ruta mínima de Floyd-Warshall con la matriz siguiente. */
+    private static List<String> rutaFloyd(String[] nombres, int[][] siguiente,
+            int origen, int destino) {
+        List<String> camino = new ArrayList<>();
+        if (siguiente[origen][destino] < 0) {
+            return camino;
+        }
+        camino.add(nombres[origen]);
+        int actual = origen;
+        while (actual != destino) {
+            actual = siguiente[actual][destino];
+            if (actual < 0 || camino.size() > nombres.length) {
+                return new ArrayList<>();
+            }
+            camino.add(nombres[actual]);
+        }
+        return camino;
     }
 
     private static Matriz matrizDistancias(String[] nombres, double[][] valores,

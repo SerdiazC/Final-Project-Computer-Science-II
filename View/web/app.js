@@ -4754,17 +4754,21 @@ function grafoPintarResultado(resultado) {
     const matrices = document.getElementById('grafoMatrices');
     pasos.innerHTML = '';
     matrices.innerHTML = '';
+    caja.textContent = '';
+    caja.classList.toggle('error', Boolean(resultado) && resultado.tipo === 'error');
     if (!resultado) {
         caja.textContent = 'Seleccione una operación.';
         return;
     }
-    caja.textContent = (resultado.titulo ? resultado.titulo + ': ' : '')
+    const resumen = document.createElement('strong');
+    resumen.textContent = (resultado.titulo ? resultado.titulo + ': ' : '')
         + (resultado.mensaje || '');
-    caja.classList.toggle('error', resultado.tipo === 'error');
+    caja.appendChild(resumen);
     (resultado.lineas || []).forEach((linea) => {
         const parrafo = document.createElement('div');
+        parrafo.className = 'grafo-resultado-linea';
         parrafo.textContent = linea;
-        pasos.appendChild(parrafo);
+        caja.appendChild(parrafo);
     });
     (resultado.pasos || []).slice(-100).forEach((paso) => {
         const bloque = document.createElement('div');
@@ -5103,6 +5107,16 @@ function grafoActualizarCamposAlgoritmo() {
     document.getElementById('grafoCampoAlgoritmo').hidden = true;
     document.getElementById('grafoCampoK').hidden = algoritmo !== 'floyd';
 }
+
+/** El resultado siempre es visible; los pasos se abren sólo si se piden. */
+document.getElementById('grafoBtnProcedimiento').addEventListener('click', () => {
+    const procedimiento = document.getElementById('grafoProcedimiento');
+    const boton = document.getElementById('grafoBtnProcedimiento');
+    const mostrar = procedimiento.hidden;
+    procedimiento.hidden = !mostrar;
+    boton.textContent = mostrar ? 'Ocultar procedimiento' : 'Procedimiento';
+    boton.setAttribute('aria-expanded', String(mostrar));
+});
 
 document.getElementById('grafoAlgoritmo').addEventListener('change', (evento) => {
     grafoArea = grafoAreaPorAlgoritmo(evento.target.value);
