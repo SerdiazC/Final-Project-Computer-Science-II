@@ -2019,8 +2019,13 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     position: absolute;
     z-index: 2;
     box-sizing: border-box;
-    min-width: 58px;
-    padding: 10px 12px;
+    width: 56px;
+    height: 56px;
+    min-width: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border: 2px solid #2d6a4f;
     border-radius: 50%;
     background: #e9f5ef;
@@ -2028,6 +2033,8 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     font-weight: 800;
     font-size: 0.88rem;
     text-align: center;
+    overflow: hidden;
+    word-break: break-all;
     cursor: grab;
     user-select: none;
     box-shadow: 0 2px 6px rgba(27, 67, 50, 0.15);

@@ -4494,8 +4494,9 @@ function grafoDibujar(grafo, esResultado) {
     const colores = resultado.colores || {};
 
     const PAD = 70;
-    const ANCHO_NODO = 76;
+    const ANCHO_NODO = 56;
     const ALTO_NODO = 56;
+    const RADIO_NODO = ANCHO_NODO / 2;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -4575,14 +4576,15 @@ function grafoDibujar(grafo, esResultado) {
         if (arista.v1 === arista.v2) {
             const c = centro(arista.v1);
             forma = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            forma.setAttribute('d', 'M ' + (c.x + 16) + ' ' + (c.y - 24)
-                + ' Q ' + (c.x + 82) + ' ' + (c.y - 82)
-                + ' ' + (c.x + 42) + ' ' + (c.y + 12));
+            forma.setAttribute('d', 'M ' + (c.x + 20) + ' ' + (c.y - 20)
+                + ' Q ' + (c.x + 86) + ' ' + (c.y - 76)
+                + ' ' + (c.x + 26) + ' ' + (c.y + 10));
             forma.setAttribute('fill', 'none');
         } else {
             const desde = centro(arista.v1);
             const hasta = centro(arista.v2);
-            const recortado = grafoRecortar(desde.x, desde.y, hasta.x, hasta.y, 34);
+            const recortado = grafoRecortar(desde.x, desde.y, hasta.x, hasta.y,
+                    RADIO_NODO);
             forma = document.createElementNS('http://www.w3.org/2000/svg', 'line');
             forma.setAttribute('x1', recortado.x1);
             forma.setAttribute('y1', recortado.y1);
