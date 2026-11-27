@@ -2168,6 +2168,11 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     margin: 10px 0 0;
 }
 
+/* Sin texto no se muestra el recuadro de aviso al abrir una opción. */
+#vista-grafos #grafoMensaje:empty {
+    display: none;
+}
+
 #vista-grafos .grafo-controles {
     display: grid;
     grid-template-columns: minmax(260px, 0.8fr) minmax(420px, 1.2fr);
@@ -2285,6 +2290,81 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     height: min(58vh, 560px);
     min-height: 340px;
     flex: 1 1 auto;
+}
+
+/* Dos lienzos independientes, usados sólo en operaciones de 2 grafos. */
+#vista-grafos.grafo-modo-dos .grafo-area-resultado {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+#vista-grafos .grafo-dos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#vista-grafos .grafo-dos[hidden],
+#vista-grafos #grafoLienzoUnico[hidden] {
+    display: none;
+}
+
+#vista-grafos .grafo-dos-pestana {
+    min-width: 0;
+    padding: 10px;
+    border: 2px solid var(--borde);
+    border-radius: 12px;
+    background: var(--fondo);
+}
+
+#vista-grafos .grafo-dos-pestana.activo {
+    border-color: var(--acento);
+    box-shadow: 0 0 0 3px rgba(15, 159, 156, 0.14);
+}
+
+#vista-grafos .grafo-dos-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+#vista-grafos .grafo-dos-cabecera label {
+    display: flex;
+    flex: 1 1 140px;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+    color: var(--texto-suave);
+}
+
+#vista-grafos .grafo-dos-cabecera input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    font: inherit;
+    color: var(--texto);
+}
+
+#vista-grafos .grafo-dos-cabecera button {
+    padding: 7px 9px;
+    font-size: 0.78rem;
+}
+
+#vista-grafos .grafo-dos-pestana .arbol-marco {
+    height: min(44vh, 420px);
+    min-height: 280px;
+}
+
+@media (max-width: 860px) {
+    #vista-grafos .grafo-dos {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #vista-grafos .grafo-dos-pestana .arbol-marco {
+        height: 320px;
+    }
 }
 
 #vista-grafos .grafo-leyenda {

@@ -2041,7 +2041,10 @@ public class ServidorWeb {
             json.append(SerializadorJson.cadena(entrada.getKey()))
                     .append(':').append(grafoJson(entrada.getValue()));
         }
-        json.append("},\"resultado\":").append(resultadoJson(gestorGrafos.getResultado()))
+        json.append("},\"nombres\":{")
+                .append("\"principal\":").append(SerializadorJson.cadena(gestorGrafos.getNombre("principal")))
+                .append(",\"auxiliar\":").append(SerializadorJson.cadena(gestorGrafos.getNombre("auxiliar")))
+                .append("},\"resultado\":").append(resultadoJson(gestorGrafos.getResultado()))
                 .append(",\"grafoResultado\":")
                 .append(grafoJson(gestorGrafos.getGrafoResultado()))
                 .append('}');

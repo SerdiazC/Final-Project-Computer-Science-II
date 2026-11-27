@@ -34,22 +34,26 @@ public class GestorGrafos {
     private final Map<String, Grafo> grafos = new LinkedHashMap<>();
     private ResultadoGrafo resultado;
     private Grafo grafoResultado;
+    private String nombrePrincipal = "Grafo 1";
+    private String nombreAuxiliar = "Grafo 2";
 
     public GestorGrafos() {
         reiniciar();
     }
 
     /**
-     * Deja el grafo vacío. Todos los identificadores de área apuntan al mismo
-     * objeto para que el grafo creado en cualquier módulo esté disponible en
-     * todos los demás.
+     * Deja los grafos vacíos. Las áreas normales comparten un grafo, pero
+     * "auxiliar" es independiente para las operaciones con dos grafos.
      */
     public final void reiniciar() {
         grafos.clear();
         Grafo compartido = new Grafo();
+        Grafo auxiliar = new Grafo();
         for (String area : AREAS) {
-            grafos.put(area, compartido);
+            grafos.put(area, "auxiliar".equals(area) ? auxiliar : compartido);
         }
+        nombrePrincipal = "Grafo 1";
+        nombreAuxiliar = "Grafo 2";
         resultado = ResultadoGrafo.informacion("Grafos",
                 "Construya un grafo; estará disponible en todos los módulos.");
         grafoResultado = null;
@@ -76,7 +80,21 @@ public class GestorGrafos {
         return grafoResultado;
     }
 
-    /** Ejecuta una acción de edición sobre el grafo compartido. */
+    /** Nombre asignado a un área, para diferenciar los dos grafos. */
+    public String getNombre(String cual) {
+        return "auxiliar".equals(cual) ? nombreAuxiliar : nombrePrincipal;
+    }
+
+    /** Asigna el nombre visible de un área. */
+    public void setNombre(String cual, String nombre) {
+        if ("auxiliar".equals(cual)) {
+            nombreAuxiliar = nombre;
+        } else {
+            nombrePrincipal = nombre;
+        }
+    }
+
+    /** Ejecuta una acción de edición sobre un área de trabajo. */
     public ResultadoGrafo editar(String cual, String accion,
             Map<String, String> parametros) {
         Grafo grafo = getGrafo(cual);
@@ -183,6 +201,14 @@ public class GestorGrafos {
                 return confirmar("Dirección actualizada",
                         "El grafo ahora es "
                         + (grafo.isDirigido() ? "dirigido" : "no dirigido") + ".");
+            }
+            case "nombrar": {
+                String nombre = texto(parametros, "nombre");
+                if (nombre.isEmpty()) {
+                    nombre = "auxiliar".equals(cual) ? "Grafo 2" : "Grafo 1";
+                }
+                setNombre(cual, nombre);
+                return confirmar("Grafo nombrado", "Grafo renombrado a '" + nombre + "'.");
             }
             case "copiar": {
                 String destino = texto(parametros, "destinoGrafo");

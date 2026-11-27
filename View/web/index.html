@@ -703,6 +703,53 @@
         </div>
     </section>
 
+    <!-- ============ VISTA: ÁRBOLES DE GRAFOS (4 BOTONES) ============ -->
+    <section class="vista-menu vista" id="vista-grafos-arboles" hidden>
+        <h2>Árboles</h2>
+        <div class="grid-principal" role="group" aria-label="Operaciones de árbol">
+            <button class="boton-grande" data-grafaarbol="expansionMin">Expansión mínima</button>
+            <button class="boton-grande" data-grafaarbol="expansionMax">Expansión máxima</button>
+            <button class="boton-grande" data-grafaarbol="centro">Centro, radio y diámetro</button>
+            <button class="boton-grande" data-grafaarbol="distancia">Distancia T1/T2</button>
+        </div>
+    </section>
+
+    <!-- ============ VISTA: OPERACIONES (ELEGIR CANTIDAD DE GRAFOS) ============ -->
+    <section class="vista-menu vista" id="vista-grafos-operaciones" hidden>
+        <h2>Operaciones</h2>
+        <div class="grid-principal" role="group" aria-label="Tipo de operación">
+            <button class="boton-grande" data-grafogrupo="uno">Operaciones de 1 grafo</button>
+            <button class="boton-grande" data-grafogrupo="dos">Operaciones de 2 grafos</button>
+        </div>
+    </section>
+
+    <!-- ============ VISTA: OPERACIONES DE UN GRAFO ============ -->
+    <section class="vista-menu vista" id="vista-grafos-operaciones-uno" hidden>
+        <h2>Operaciones de 1 grafo</h2>
+        <div class="grid-principal" role="group" aria-label="Operaciones de un grafo">
+            <button class="boton-grande" data-grafoperacion="fusion">Fusión de vértices</button>
+            <button class="boton-grande" data-grafoperacion="eliminarVertice">Eliminación de vértice</button>
+            <button class="boton-grande" data-grafoperacion="contraccion">Contracción de arista</button>
+            <button class="boton-grande" data-grafoperacion="adicion">Adición de arista</button>
+            <button class="boton-grande" data-grafoperacion="eliminarArista">Eliminación de arista</button>
+            <button class="boton-grande" data-grafoperacion="complemento">Complemento</button>
+        </div>
+    </section>
+
+    <!-- ============ VISTA: OPERACIONES DE DOS GRAFOS ============ -->
+    <section class="vista-menu vista" id="vista-grafos-operaciones-dos" hidden>
+        <h2>Operaciones de 2 grafos</h2>
+        <div class="grid-principal" role="group" aria-label="Operaciones de dos grafos">
+            <button class="boton-grande" data-grafoperacion="union">Unión</button>
+            <button class="boton-grande" data-grafoperacion="interseccion">Intersección</button>
+            <button class="boton-grande" data-grafoperacion="sumaAnillos">Suma anillo</button>
+            <button class="boton-grande" data-grafoperacion="suma">Suma / Join</button>
+            <button class="boton-grande" data-grafoperacion="cartesiano">Producto cartesiano</button>
+            <button class="boton-grande" data-grafoperacion="tensor">Producto tensorial</button>
+            <button class="boton-grande" data-grafoperacion="composicion">Composición</button>
+        </div>
+    </section>
+
     <!-- ============ VISTA: GRAFOS (MISMA VISTA, AHORA FUNCIONAL) ============ -->
     <section class="tarjeta vista" id="vista-grafos" hidden>
         <div class="grafo-encabezado">
@@ -764,13 +811,13 @@
                 <div id="grafoPanelNombres" class="grafo-panel">
                     <h4 class="grafo-panel-titulo">Nombres</h4>
                     <div class="fila">
-                        <label>
-                            Nombre del vértice (opcional)
+                        <label id="grafoCampoNombreVertice">
+                            <span id="grafoEtiquetaNombreVertice">Nombre del vértice (opcional)</span>
                             <input type="text" id="grafoNombreVertice" maxlength="30"
                                 autocomplete="off" placeholder="Automático">
                         </label>
-                        <label>
-                            Nombre de la arista (opcional)
+                        <label id="grafoCampoNombreArista">
+                            <span id="grafoEtiquetaNombreArista">Nombre de la arista (opcional)</span>
                             <input type="text" id="grafoNombreArista" maxlength="30"
                                 autocomplete="off" placeholder="Automático">
                         </label>
@@ -821,7 +868,7 @@
 
             <div id="grafoPanelArboles" class="grafo-panel" hidden>
                 <div class="fila">
-                    <label>
+                    <label id="grafoCampoArbol" hidden>
                         Operación de árbol
                         <select id="grafoArbol">
                             <option value="expansionMin">Expansión mínima (Kruskal)</option>
@@ -842,7 +889,7 @@
 
             <div id="grafoPanelOperaciones" class="grafo-panel" hidden>
                 <div class="fila">
-                    <label>
+                    <label id="grafoCampoOperacion" hidden>
                         Operación
                         <select id="grafoOperacion">
                             <optgroup label="Un grafo">
@@ -953,10 +1000,41 @@
                         <button id="grafoZoomEncajar">Encajar</button>
                     </div>
                 </div>
-                <div class="piloto piloto-arbol">
+                <div id="grafoLienzoUnico" class="piloto piloto-arbol">
                     <div class="arbol-marco" id="grafoMarco">
                         <div id="grafoVisual" class="arbol-contenido"></div>
                     </div>
+                </div>
+
+                <div id="grafoDosGrafos" class="grafo-dos" hidden>
+                    <section id="grafoPanePrincipal" class="grafo-dos-pestana activo">
+                        <div class="grafo-dos-cabecera">
+                            <label>
+                                Nombre
+                                <input type="text" id="grafoNombrePrincipal"
+                                    maxlength="40" autocomplete="off" placeholder="Grafo 1">
+                            </label>
+                            <button type="button" id="grafoBtnNombrePrincipal">Aplicar nombre</button>
+                            <button type="button" id="grafoBtnUsarPrincipal" class="grafo-dos-usar">Editar este</button>
+                        </div>
+                        <div class="arbol-marco" id="grafoMarcoPrincipal">
+                            <div id="grafoVisualPrincipal" class="arbol-contenido"></div>
+                        </div>
+                    </section>
+                    <section id="grafoPaneAuxiliar" class="grafo-dos-pestana">
+                        <div class="grafo-dos-cabecera">
+                            <label>
+                                Nombre
+                                <input type="text" id="grafoNombreAuxiliar"
+                                    maxlength="40" autocomplete="off" placeholder="Grafo 2">
+                            </label>
+                            <button type="button" id="grafoBtnNombreAuxiliar">Aplicar nombre</button>
+                            <button type="button" id="grafoBtnUsarAuxiliar" class="grafo-dos-usar">Editar este</button>
+                        </div>
+                        <div class="arbol-marco" id="grafoMarcoAuxiliar">
+                            <div id="grafoVisualAuxiliar" class="arbol-contenido"></div>
+                        </div>
+                    </section>
                 </div>
                 <div class="grafo-leyenda">
                     <span class="leyenda-item"><i class="grafo-muestra-vertice"></i>Vértice</span>
