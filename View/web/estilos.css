@@ -2089,6 +2089,18 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     fill: #1b4332;
 }
 
+/* Muestra del vértice con los mismos colores que el nodo del lienzo. */
+.grafo-muestra-vertice {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #2d6a4f;
+    border-radius: 50%;
+    background: #e9f5ef;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
 .grafo-muestra-linea,
 .grafo-muestra-resaltada {
     display: inline-block;
@@ -2126,13 +2138,6 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     padding: 0;
     border: 0;
     font-size: 1.25rem;
-}
-
-#vista-grafos .grafo-encabezado #grafoBtnReiniciar {
-    position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%);
 }
 
 #vista-grafos .grafo-toolbar {
@@ -2322,11 +2327,6 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
 @media (max-width: 860px) {
     #vista-grafos .grafo-encabezado {
         flex-wrap: wrap;
-    }
-
-    #vista-grafos .grafo-encabezado #grafoBtnReiniciar {
-        position: static;
-        transform: none;
     }
 
     #vista-grafos .grafo-controles {

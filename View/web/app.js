@@ -5086,6 +5086,23 @@ document.getElementById('grafoBtnDirigido').addEventListener('click', () => {
     });
 });
 document.getElementById('grafoBtnGuardar').addEventListener('click', grafoGuardar);
+document.getElementById('grafoBtnPdf').addEventListener('click', async () => {
+    try {
+        const respuesta = await fetch('/api/grafos/pdf?cual='
+            + encodeURIComponent(grafoArea), { method: 'POST' });
+        if (!respuesta.ok) {
+            throw new Error('El servidor respondió ' + respuesta.status);
+        }
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(await respuesta.blob());
+        enlace.download = 'grafo-' + grafoArea + '.pdf';
+        enlace.click();
+        URL.revokeObjectURL(enlace.href);
+        grafoMensaje('PDF guardado correctamente.', false);
+    } catch (error) {
+        grafoMostrarError(error);
+    }
+});
 document.getElementById('grafoBtnCargar').addEventListener('click', () => {
     document.getElementById('grafoArchivo').click();
 });
@@ -5148,12 +5165,6 @@ document.getElementById('grafoBtnDominantes').addEventListener('click', () => {
 document.getElementById('grafoBtnPareamiento').addEventListener('click', () => {
     grafoEjecutarAnalisis('pareamiento');
 });
-document.getElementById('grafoBtnReiniciar').addEventListener('click', () => {
-    grafoSeleccion = null;
-    grafoPendienteOrigen = null;
-    grafoAccion('/api/grafos/reiniciar', {}, 'Todos los lienzos quedaron limpios.');
-});
-
 document.getElementById('grafoZoomMenos').addEventListener('click', grafoZoomMenos);
 document.getElementById('grafoZoomMas').addEventListener('click', grafoZoomMas);
 document.getElementById('grafoZoomEncajar').addEventListener('click', grafoZoomEncajar);

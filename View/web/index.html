@@ -707,7 +707,6 @@
     <section class="tarjeta vista" id="vista-grafos" hidden>
         <div class="grafo-encabezado">
             <h2 id="grafoTituloVista" class="grafo-titulo">Grafos</h2>
-            <button id="grafoBtnReiniciar" class="peligro">Reiniciar grafo</button>
         </div>
 
         <div class="grafo-toolbar">
@@ -757,6 +756,7 @@
                     <div class="fila">
                         <button id="grafoBtnGuardar">Guardar JSON</button>
                         <button id="grafoBtnCargar">Cargar JSON</button>
+                        <button id="grafoBtnPdf">Guardar PDF</button>
                         <input type="file" id="grafoArchivo" accept=".json,application/json" hidden>
                     </div>
                 </div>
@@ -959,7 +959,7 @@
                     </div>
                 </div>
                 <div class="grafo-leyenda">
-                    <span class="leyenda-item"><i class="leyenda-huff hoja"></i>Vértice</span>
+                    <span class="leyenda-item"><i class="grafo-muestra-vertice"></i>Vértice</span>
                     <span class="leyenda-item"><i class="grafo-muestra-linea"></i>Arista</span>
                     <span class="leyenda-item"><i class="grafo-muestra-resaltada"></i>Resaltado por el algoritmo</span>
                 </div>

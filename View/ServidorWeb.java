@@ -278,6 +278,8 @@ public class ServidorWeb {
                 responderJson(intercambio, grafoCargarJson(intercambio));
             } else if (ruta.equals("/api/grafos/exportar")) {
                 responderJson(intercambio, grafoExportarJson(intercambio));
+            } else if (ruta.equals("/api/grafos/pdf")) {
+                responderPdf(intercambio);
             } else if (ruta.equals("/api/grafos/operacion")) {
                 responderJson(intercambio, grafoOperacionJson(intercambio));
             } else if (ruta.equals("/api/grafos/matriz")) {
@@ -2364,6 +2366,20 @@ public class ServidorWeb {
             throws IOException {
         responderTexto(intercambio, 200,
                 "application/json; charset=UTF-8", json);
+    }
+
+    /** Envía el PDF con grafo, resultado y procedimiento del área indicada. */
+    private void responderPdf(HttpExchange intercambio) throws IOException {
+        String area = leerParametros(intercambio).get("cual");
+        byte[] pdf = PdfGrafo.generar(gestorGrafos, area);
+        intercambio.getResponseHeaders().set("Content-Type", "application/pdf");
+        intercambio.getResponseHeaders().set("Content-Disposition",
+                "attachment; filename=\"grafo-" + (area == null ? "principal" : area)
+                        + ".pdf\"");
+        intercambio.sendResponseHeaders(200, pdf.length);
+        try (OutputStream salida = intercambio.getResponseBody()) {
+            salida.write(pdf);
+        }
     }
 
     // ========================================================================
