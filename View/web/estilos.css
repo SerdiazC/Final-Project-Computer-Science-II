@@ -2197,6 +2197,23 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     flex: 1 1 220px;
 }
 
+/* Disposición y dirección: dos filas parejas en vez de botones sueltos. */
+#vista-grafos #grafoPanelDisposicion .fila {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 10px;
+}
+
+#vista-grafos #grafoPanelDisposicion .fila label.check {
+    flex: initial;
+}
+
+#vista-grafos #grafoPanelDisposicion .fila button {
+    width: 100%;
+    white-space: normal;
+}
+
 @media (max-width: 980px) {
     #vista-grafos .grafo-controles {
         grid-template-columns: 1fr;

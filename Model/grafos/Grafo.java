@@ -68,14 +68,14 @@ public class Grafo {
         return true;
     }
 
-    /** Genera vértices numerados desde 1, en diagonal. */
+    /** Genera vértices numerados desde 1, ubicados en círculo. */
     public int generarVertices(int cantidad) {
         return generarVertices(cantidad, "numeros");
     }
 
     /**
      * Genera vértices con nombres numéricos (1, 2, 3...) o por letras
-     * (A, B, C...; después de Z continúa con AA, AB, ...).
+     * (A, B, C...; después de Z continúa con AA, AB, ...) y los ubica en círculo.
      */
     public int generarVertices(int cantidad, String tipo) {
         boolean letras = "letras".equalsIgnoreCase(tipo);
@@ -88,6 +88,7 @@ public class Grafo {
                 creados++;
             }
         }
+        disponerEnCirculo();
         return creados;
     }
 

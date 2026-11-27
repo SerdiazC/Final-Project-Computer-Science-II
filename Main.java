@@ -1,4 +1,3 @@
-import View.DemoConsola;
 import View.ServidorWeb;
 
 /**
@@ -11,8 +10,7 @@ import View.ServidorWeb;
  * vistas y ponerlas en marcha.
  *
  * ARRANQUE ACTUAL: levanta la INTERFAZ WEB local (servidor HTTP del JDK)
- * y abre el navegador automáticamente; la consola interactiva sigue
- * disponible como vista clásica en la misma terminal.
+ * y abre el navegador automáticamente. No se inicia ninguna vista de consola.
  *
  * EJECUCIÓN (desde la raíz del proyecto):
  *   javac -encoding UTF-8 -d out (Get-ChildItem -Recurse -Filter *.java).FullName
@@ -41,9 +39,8 @@ public final class Main {
     public static void main(String[] args) {
         int puerto = puertoConfigurado();
 
-        ServidorWeb web = null;
         try {
-            web = new ServidorWeb(puerto);
+            ServidorWeb web = new ServidorWeb(puerto);
             web.iniciar();
             System.out.println("=====================================================");
             System.out.println("  INTERFAZ WEB LISTA");
@@ -51,17 +48,14 @@ public final class Main {
             System.out.println("  (si no se abrio solo, copie y pegue esa direccion)");
             System.out.println("=====================================================");
             abrirNavegador(puerto);
+
+            // El servidor atiende en sus propios hilos: mantenemos el proceso vivo.
+            new java.util.concurrent.CountDownLatch(1).await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (Exception e) {
             System.out.println("[!] No se pudo levantar la interfaz web: "
                     + e.getMessage());
-            System.out.println("[!] Usando solo la consola interactiva.");
-        }
-
-        // La consola clasica sigue disponible en todo momento.
-        new DemoConsola().ejecutar();
-
-        if (web != null) {
-            web.detener(0);
         }
     }
 
