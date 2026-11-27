@@ -1652,10 +1652,11 @@ button.mudo:hover {
     transform: translateY(-1px);
 }
 
-/* Los botones de los menús de búsquedas/índices con texto un poco más grande. */
+/* Los botones de los menús de búsquedas/índices/grafos con texto un poco más grande. */
 #vista-internas .boton-grande,
 #vista-externas .boton-grande,
-#vista-indices .boton-grande {
+#vista-indices .boton-grande,
+#vista-grafos-menu .boton-grande {
     font-size: 1.34rem;
     min-height: 112px;
 }
@@ -1916,4 +1917,164 @@ table.ind-tabla .ind-fila.hallado {
 
 table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     font-weight: 700;
+}
+/* ==========================================================================
+   GRAFOS: estilos nuevos, aislados del resto del aplicativo.
+   Reutilizan el marco y los controles de árboles ya existentes.
+   ========================================================================== */
+.grafo-selectores select,
+.grafo-archivos input,
+.grafo-panel select {
+    max-width: 100%;
+}
+
+.grafo-panel {
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.grafo-panel[hidden] {
+    display: none;
+}
+
+.grafo-matrices {
+    margin-top: 14px;
+}
+
+.grafo-matrices:empty {
+    display: none;
+}
+
+.grafo-matriz-tarjeta {
+    margin: 10px 0 18px;
+    padding: 12px;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: auto;
+}
+
+.grafo-matriz-tarjeta h4 {
+    margin: 0 0 8px;
+    color: var(--texto);
+    font-size: 0.98rem;
+}
+
+.grafo-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.grafo-tabla th,
+.grafo-tabla td {
+    border: 1px solid var(--borde);
+    padding: 5px 9px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.grafo-tabla th {
+    background: #e0ece6;
+    color: #1b4332;
+    font-weight: 700;
+}
+
+.grafo-tabla td {
+    background: #ffffff;
+    color: #1b4332;
+}
+
+.grafo-tabla th.grafo-esquina {
+    background: #eef4f6;
+}
+
+.grafo-lienzo {
+    position: relative;
+    display: block;
+}
+
+.grafo-nodo {
+    position: absolute;
+    z-index: 2;
+    box-sizing: border-box;
+    min-width: 58px;
+    padding: 10px 12px;
+    border: 2px solid #2d6a4f;
+    border-radius: 50%;
+    background: #e9f5ef;
+    color: #1b4332;
+    font-weight: 800;
+    font-size: 0.88rem;
+    text-align: center;
+    cursor: grab;
+    user-select: none;
+    box-shadow: 0 2px 6px rgba(27, 67, 50, 0.15);
+}
+
+.grafo-nodo:active {
+    cursor: grabbing;
+}
+
+.grafo-nodo.resaltado {
+    border-color: #d90429;
+    background: #ffe7e9;
+    color: #8b0f1a;
+}
+
+.grafo-nodo.seleccionado {
+    outline: 3px solid #fb8500;
+    outline-offset: 2px;
+}
+
+.grafo-nodo.pendiente {
+    outline: 3px dashed #4361ee;
+    outline-offset: 2px;
+}
+
+.grafo-linea {
+    stroke: #8aa79a;
+    stroke-width: 2.5px;
+    stroke-linecap: round;
+}
+
+.grafo-linea.resaltada {
+    stroke: #d90429;
+    stroke-width: 4px;
+}
+
+.grafo-flecha {
+    fill: #8aa79a;
+}
+
+.grafo-flecha.resaltada {
+    fill: #d90429;
+}
+
+.grafo-etiqueta {
+    font-size: 12px;
+    font-weight: 700;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: #ffffff;
+    stroke-width: 4px;
+    fill: #1b4332;
+}
+
+.grafo-muestra-linea,
+.grafo-muestra-resaltada {
+    display: inline-block;
+    width: 22px;
+    height: 3px;
+    margin-right: 6px;
+    vertical-align: middle;
+    background: #8aa79a;
+}
+
+.grafo-muestra-resaltada {
+    background: #d90429;
+    height: 4px;
 }

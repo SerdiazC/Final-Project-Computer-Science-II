@@ -10,6 +10,7 @@ import Controller.GestorArbolResiduosMultiples;
 import Controller.GestorBusquedas;
 import Controller.GestorBusquedasExternas;
 import Controller.GestorEstructurasDinamicas;
+import Controller.GestorGrafos;
 import Model.EstructuraDeDatos;
 import Model.busquedas.PasoBusqueda;
 import Model.busquedas.ResultadoBusqueda;
@@ -29,6 +30,12 @@ import Model.estructuras.PasoBusquedaLetras;
 import Model.estructuras.PasoBusquedaMultiples;
 import Model.estructuras.PasoHuffman;
 import Model.estructuras.PasoInsercion;
+import Model.grafos.Arista;
+import Model.grafos.Grafo;
+import Model.grafos.Matriz;
+import Model.grafos.PasoGrafo;
+import Model.grafos.ResultadoGrafo;
+import Model.grafos.Vertice;
 import Model.estructuras_dinámicas.Bucket;
 import Model.estructuras_dinámicas.DynamicStruct;
 import Model.estructuras_dinámicas.Index;
@@ -118,6 +125,9 @@ public class ServidorWeb {
     /** Controlador de la estructura de ÍNDICES (dinámicos, primarios/secundarios/multinivel). */
     private GestorEstructurasDinamicas gestorIndices;
 
+    /** Controlador de la sección GRAFOS (editor, algoritmos y análisis). */
+    private GestorGrafos gestorGrafos;
+
     /** Puerta de entrada HTTP del JDK. */
     private HttpServer servidor;
 
@@ -142,6 +152,7 @@ public class ServidorWeb {
         this.arbolResiduosMultiples = new GestorArbolResiduosMultiples();
         this.arbolHuffman = new GestorArbolHuffman();
         this.gestorIndices = new GestorEstructurasDinamicas(6, 2);
+        this.gestorGrafos = new GestorGrafos();
     }
 
     /**
@@ -259,6 +270,24 @@ public class ServidorWeb {
                 responderJson(intercambio, huffmanProcesarJson(intercambio));
             } else if (ruta.equals("/api/huffman/reiniciar")) {
                 responderJson(intercambio, huffmanReiniciarJson());
+            } else if (ruta.equals("/api/grafos/estado")) {
+                responderJson(intercambio, grafosEstadoJson());
+            } else if (ruta.equals("/api/grafos/editar")) {
+                responderJson(intercambio, grafoEditarJson(intercambio));
+            } else if (ruta.equals("/api/grafos/cargar")) {
+                responderJson(intercambio, grafoCargarJson(intercambio));
+            } else if (ruta.equals("/api/grafos/exportar")) {
+                responderJson(intercambio, grafoExportarJson(intercambio));
+            } else if (ruta.equals("/api/grafos/operacion")) {
+                responderJson(intercambio, grafoOperacionJson(intercambio));
+            } else if (ruta.equals("/api/grafos/matriz")) {
+                responderJson(intercambio, grafoMatrizJson(intercambio));
+            } else if (ruta.equals("/api/grafos/algoritmo")) {
+                responderJson(intercambio, grafoAlgoritmoJson(intercambio));
+            } else if (ruta.equals("/api/grafos/analisis")) {
+                responderJson(intercambio, grafoAnalisisJson(intercambio));
+            } else if (ruta.equals("/api/grafos/reiniciar")) {
+                responderJson(intercambio, grafoReiniciarJson());
             } else if (ruta.equals("/api/indices/estado")) {
                 responderJson(intercambio, indicesEstadoJson());
             } else if (ruta.equals("/api/indices/configurar")) {
@@ -1990,6 +2019,224 @@ public class ServidorWeb {
                     "Letra inválida: solo se admiten letras A-Z.");
         }
         return c;
+    }
+
+    // ========================================================================
+    // GRAFOS - ENDPOINTS /api/grafos/*
+    // ========================================================================
+
+    /** Devuelve todos los lienzos, el último resultado y el grafo resultante. */
+    private String grafosEstadoJson() {
+        StringBuilder json = new StringBuilder("{\"ok\":true,\"areas\":");
+        json.append(arregloCadenas(java.util.Arrays.asList(GestorGrafos.AREAS)));
+        json.append(",\"grafos\":{");
+        boolean primero = true;
+        for (Map.Entry<String, Grafo> entrada : gestorGrafos.getGrafos().entrySet()) {
+            if (!primero) {
+                json.append(',');
+            }
+            primero = false;
+            json.append(SerializadorJson.cadena(entrada.getKey()))
+                    .append(':').append(grafoJson(entrada.getValue()));
+        }
+        json.append("},\"resultado\":").append(resultadoJson(gestorGrafos.getResultado()))
+                .append(",\"grafoResultado\":")
+                .append(grafoJson(gestorGrafos.getGrafoResultado()))
+                .append('}');
+        return json.toString();
+    }
+
+    /** Serializa un grafo en el formato del editor Python: v y a. */
+    private String grafoJson(Grafo grafo) {
+        if (grafo == null) {
+            return "null";
+        }
+        StringBuilder json = new StringBuilder("{\"dirigido\":")
+                .append(grafo.isDirigido()).append(",\"v\":[");
+        boolean primero = true;
+        for (Vertice v : grafo.getVertices().values()) {
+            if (!primero) {
+                json.append(',');
+            }
+            primero = false;
+            json.append("{\"n\":").append(SerializadorJson.cadena(v.getNombre()))
+                    .append(",\"x\":").append(numeroJson(v.getX()))
+                    .append(",\"y\":").append(numeroJson(v.getY())).append('}');
+        }
+        json.append("],\"a\":[");
+        primero = true;
+        for (Arista a : grafo.getAristas()) {
+            if (!primero) {
+                json.append(',');
+            }
+            primero = false;
+            json.append("{\"n\":").append(SerializadorJson.cadena(a.getNombre()))
+                    .append(",\"v1\":").append(SerializadorJson.cadena(a.getOrigen()))
+                    .append(",\"v2\":").append(SerializadorJson.cadena(a.getDestino()))
+                    .append(",\"p\":").append(numeroJson(a.getPeso())).append('}');
+        }
+        return json.append("]}").toString();
+    }
+
+    /** Serializa el reporte de la última operación de grafos. */
+    private String resultadoJson(ResultadoGrafo resultado) {
+        if (resultado == null) {
+            return "null";
+        }
+        StringBuilder json = new StringBuilder("{")
+                .append("\"tipo\":").append(SerializadorJson.cadena(resultado.getTipo()))
+                .append(",\"titulo\":").append(SerializadorJson.cadena(resultado.getTitulo()))
+                .append(",\"mensaje\":").append(SerializadorJson.cadena(resultado.getMensaje()))
+                .append(",\"lineas\":").append(arregloCadenas(resultado.getLineas()))
+                .append(",\"pasos\":[");
+        for (int i = 0; i < resultado.getPasos().size(); i++) {
+            if (i > 0) {
+                json.append(',');
+            }
+            PasoGrafo paso = resultado.getPasos().get(i);
+            json.append("{\"numero\":").append(paso.getNumero())
+                    .append(",\"descripcion\":")
+                    .append(SerializadorJson.cadena(paso.getDescripcion()))
+                    .append(",\"vertices\":")
+                    .append(arregloCadenas(paso.getVertices()))
+                    .append(",\"aristas\":")
+                    .append(SerializadorJson.arregloEnteros(paso.getAristas()))
+                    .append('}');
+        }
+        json.append("],\"matrices\":[");
+        for (int i = 0; i < resultado.getMatrices().size(); i++) {
+            if (i > 0) {
+                json.append(',');
+            }
+            json.append(matrizJson(resultado.getMatrices().get(i)));
+        }
+        json.append("],\"resaltados\":{")
+                .append("\"vertices\":")
+                .append(arregloCadenas(resultado.getVerticesResaltados()))
+                .append(",\"aristas\":")
+                .append(SerializadorJson.arregloEnteros(resultado.getAristasResaltadas()))
+                .append("},\"colores\":{");
+        boolean primero = true;
+        for (Map.Entry<String, Integer> color : resultado.getColores().entrySet()) {
+            if (!primero) {
+                json.append(',');
+            }
+            primero = false;
+            json.append(SerializadorJson.cadena(color.getKey()))
+                    .append(':').append(color.getValue());
+        }
+        json.append("},\"grafo\":").append(grafoJson(resultado.getGrafo()))
+                .append('}');
+        return json.toString();
+    }
+
+    /** Serializa una matriz tabular con sus encabezados. */
+    private String matrizJson(Matriz matriz) {
+        StringBuilder json = new StringBuilder("{\"titulo\":")
+                .append(SerializadorJson.cadena(matriz.getTitulo()))
+                .append(",\"filas\":")
+                .append(arregloCadenas(java.util.Arrays.asList(matriz.getFilas())))
+                .append(",\"columnas\":")
+                .append(arregloCadenas(java.util.Arrays.asList(matriz.getColumnas())))
+                .append(",\"valores\":[");
+        String[][] valores = matriz.getValores();
+        for (int i = 0; i < valores.length; i++) {
+            if (i > 0) {
+                json.append(',');
+            }
+            json.append('[');
+            for (int j = 0; j < valores[i].length; j++) {
+                if (j > 0) {
+                    json.append(',');
+                }
+                json.append(SerializadorJson.cadena(valores[i][j]));
+            }
+            json.append(']');
+        }
+        return json.append("]}").toString();
+    }
+
+    /** Serializa una lista de cadenas sin depender de librerías externas. */
+    private String arregloCadenas(List<String> valores) {
+        StringBuilder json = new StringBuilder("[");
+        for (int i = 0; i < valores.size(); i++) {
+            if (i > 0) {
+                json.append(',');
+            }
+            json.append(SerializadorJson.cadena(valores.get(i)));
+        }
+        return json.append(']').toString();
+    }
+
+    /** Número sin notación científica para coordenadas y pesos. */
+    private String numeroJson(double valor) {
+        if (Double.isNaN(valor) || Double.isInfinite(valor)) {
+            return "0";
+        }
+        return String.valueOf(Math.round(valor * 1000.0) / 1000.0);
+    }
+
+    /** Aplica una acción de edición sobre un área de trabajo. */
+    private String grafoEditarJson(HttpExchange intercambio) {
+        Map<String, String> parametros = leerParametros(intercambio);
+        String cual = parametros.getOrDefault("cual", "principal");
+        gestorGrafos.editar(cual, parametros.get("accion"), parametros);
+        return grafosEstadoJson();
+    }
+
+    /** Carga un grafo desde JSON. */
+    private String grafoCargarJson(HttpExchange intercambio) {
+        Map<String, String> parametros = leerParametros(intercambio);
+        String cual = parametros.getOrDefault("cual", "principal");
+        String json = parametros.get("json");
+        if (json == null || json.isBlank()) {
+            throw new IllegalArgumentException(
+                    "No se encontró una estructura de grafo compatible en el archivo JSON.");
+        }
+        gestorGrafos.cargar(cual, json);
+        return grafosEstadoJson();
+    }
+
+    /** Devuelve el JSON del área indicada para guardarlo en disco. */
+    private String grafoExportarJson(HttpExchange intercambio) {
+        Map<String, String> parametros = leerParametros(intercambio);
+        String cual = parametros.getOrDefault("cual", "principal");
+        return "{\"ok\":true,\"json\":"
+                + SerializadorJson.cadena(gestorGrafos.exportar(cual)) + '}';
+    }
+
+    /** Ejecuta una operación unitaria o binaria. */
+    private String grafoOperacionJson(HttpExchange intercambio) {
+        Map<String, String> parametros = leerParametros(intercambio);
+        gestorGrafos.operacion(textoObligatorio(parametros, "operacion"), parametros);
+        return grafosEstadoJson();
+    }
+
+    /** Genera una matriz de grafos. */
+    private String grafoMatrizJson(HttpExchange intercambio) {
+        Map<String, String> parametros = leerParametros(intercambio);
+        gestorGrafos.matriz(enteroObligatorio(parametros, "tipo"));
+        return grafosEstadoJson();
+    }
+
+    /** Ejecuta un algoritmo de rutas o de árboles. */
+    private String grafoAlgoritmoJson(HttpExchange intercambio) {
+        Map<String, String> parametros = leerParametros(intercambio);
+        gestorGrafos.algoritmo(textoObligatorio(parametros, "algoritmo"), parametros);
+        return grafosEstadoJson();
+    }
+
+    /** Ejecuta coloreado, independencia, dominación o pareamiento. */
+    private String grafoAnalisisJson(HttpExchange intercambio) {
+        Map<String, String> parametros = leerParametros(intercambio);
+        gestorGrafos.analisis(textoObligatorio(parametros, "analisis"), parametros);
+        return grafosEstadoJson();
+    }
+
+    /** Limpia todos los lienzos de grafos. */
+    private String grafoReiniciarJson() {
+        gestorGrafos.reiniciar();
+        return grafosEstadoJson();
     }
 
     // ========================================================================

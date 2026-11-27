@@ -1020,9 +1020,7 @@ document.getElementById('btnVerAlgoritmos').addEventListener('click', () => {
     navegarA('vista-algoritmos', ['Algoritmos de búsqueda']);
 });
 document.getElementById('btnVerGrafos').addEventListener('click', () => {
-    abrirPlaceholder('Grafos',
-        'La sección de Grafos aún no está implementada. '
-        + 'Estará disponible en una próxima versión.');
+    navegarA('vista-grafos-menu', ['Grafos']);
 });
 document.getElementById('btnVerInternas').addEventListener('click', () => {
     navegarA('vista-internas', ['Algoritmos de búsqueda', 'Búsquedas internas']);
@@ -4287,3 +4285,867 @@ huffMarco.addEventListener('dblclick', () => {
     huffZoomEncajar();
 });
 
+
+// =====================================================================
+// GRAFOS: editor, algoritmos, matrices, coloreado y conjuntos
+// =====================================================================
+
+/** Colores del módulo de coloreado del aplicativo de Python. */
+const GRAFO_COLORES = [
+    '#e63946', '#457b9d', '#ffb703', '#7209b7', '#2d6a4f',
+    '#fb8500', '#4361ee', '#f72585', '#52b788', '#a8dadc'
+];
+const GRAFO_ESCALA_MIN = 0.35;
+const GRAFO_ESCALA_MAX = 2.5;
+
+let grafoDatos = { areas: [], grafos: {}, resultado: null, grafoResultado: null };
+let grafoArea = 'principal';
+let grafoCategoria = 'algoritmos';
+let grafoZoomAuto = true;
+let grafoEscala = 1;
+let grafoSeleccion = null;
+let grafoPendienteOrigen = null;
+let grafoArrastre = null;
+
+/** Construye la query string de una llamada a la API de grafos. */
+function grafoQuery(parametros) {
+    return Object.keys(parametros || {})
+        .filter((clave) => parametros[clave] !== undefined && parametros[clave] !== null)
+        .map((clave) => encodeURIComponent(clave) + '='
+            + encodeURIComponent(String(parametros[clave])))
+        .join('&');
+}
+
+/** Llama a un endpoint de grafos y devuelve el JSON completo del estado. */
+async function grafoApi(ruta, parametros) {
+    const consulta = grafoQuery(parametros);
+    const datos = await llamarApi(ruta + (consulta ? '?' + consulta : ''));
+    if (datos && datos.ok === false) {
+        throw new Error(datos.mensaje || 'La operación de grafos no se pudo completar.');
+    }
+    return datos;
+}
+
+/** Muestra un mensaje en el panel de grafos. */
+function grafoMensaje(texto, esError) {
+    const caja = document.getElementById('grafoMensaje');
+    caja.textContent = texto || '';
+    caja.classList.toggle('error', Boolean(esError));
+    caja.classList.toggle('exito', !esError && Boolean(texto));
+}
+
+/** Muestra el error de una petición sin romper la vista. */
+function grafoMostrarError(error) {
+    grafoMensaje(error && error.message ? error.message : String(error), true);
+}
+
+/** Ejecuta una acción y refresca lienzos, resultado y pasos. */
+async function grafoAccion(ruta, parametros, mensajeAlterno) {
+    try {
+        grafoDatos = await grafoApi(ruta, parametros);
+        const mensaje = grafoDatos.resultado && grafoDatos.resultado.mensaje;
+        grafoMensaje(mensaje || mensajeAlterno || 'Operación ejecutada.', false);
+        grafoPintar();
+    } catch (error) {
+        grafoMostrarError(error);
+    }
+}
+
+/** Carga el estado completo del módulo degrafos. */
+async function grafoCargarEstado() {
+    try {
+        grafoDatos = await grafoApi('/api/grafos/estado');
+        grafoPintar();
+    } catch (error) {
+        grafoMostrarError(error);
+    }
+}
+
+/** Abre la vista de trabajo de grafos con el módulo elegido en el menú. */
+function grafoAbrir(categoria) {
+    grafoSeleccion = null;
+    grafoPendienteOrigen = null;
+    if (categoria) {
+        grafoAplicarCategoria(categoria);
+    }
+    const etiqueta = categoria
+        ? categoria.charAt(0).toUpperCase() + categoria.slice(1)
+        : 'Grafos';
+    navegarA('vista-grafos', ['Grafos', etiqueta]);
+    grafoCargarEstado();
+}
+
+/** @return grafo del área actualmente seleccionada. */
+function grafoActual() {
+    return (grafoDatos.grafos && grafoDatos.grafos[grafoArea])
+        || { dirigido: false, v: [], a: [] };
+}
+
+/** @return grafo que debe verse: resultado cuando es un grafo nuevo. */
+function grafoParaDibujar() {
+    const resultado = grafoDatos.resultado;
+    if (resultado && resultado.tipo === 'grafo' && resultado.grafo) {
+        return { grafo: resultado.grafo, esResultado: true };
+    }
+    return { grafo: grafoActual(), esResultado: false };
+}
+
+/** Muestra únicamente el panel del módulo elegido; el editor queda fijo. */
+function grafoPintarPaneles(esResultado) {
+    const paneles = {
+        algoritmos: 'grafoPanelAlgoritmos',
+        arboles: 'grafoPanelArboles',
+        conceptos: 'grafoPanelConceptos',
+        operaciones: 'grafoPanelOperaciones',
+        matrices: 'grafoPanelMatrices',
+        coloreado: 'grafoPanelColoreado',
+        independientes: 'grafoPanelIndependientes',
+        dominantes: 'grafoPanelDominantes',
+        pareamiento: 'grafoPanelPareamiento'
+    };
+    Object.keys(paneles).forEach((categoria) => {
+        document.getElementById(paneles[categoria]).hidden = categoria !== grafoCategoria;
+    });
+    document.getElementById('grafoPanelEditor').hidden = false;
+    document.querySelectorAll('[data-grafocategoria]').forEach((boton) => {
+        boton.setAttribute('aria-pressed',
+            boton.dataset.grafocategoria === grafoCategoria ? 'true' : 'false');
+    });
+    document.getElementById('grafoArea').value = grafoArea;
+    document.getElementById('grafoDirigido').checked = Boolean(grafoActual().dirigido);
+    const titulo = esResultado && grafoDatos.resultado
+        ? 'Resultado: ' + grafoDatos.resultado.titulo
+        : 'Lienzo del área: ' + grafoArea;
+    document.getElementById('grafoTituloLienzo').textContent = titulo;
+}
+
+/** Refresca toda la vista de grafos con el estado recibido. */
+function grafoPintar() {
+    const actual = grafoParaDibujar();
+    grafoPintarPaneles(actual.esResultado);
+    grafoDibujar(actual.grafo, actual.esResultado);
+    grafoPintarResultado(grafoDatos.resultado);
+}
+
+/** Dibuja el grafo con SVG para las aristas y nodos absolutos. */
+function grafoDibujar(grafo, esResultado) {
+    const visual = document.getElementById('grafoVisual');
+    const marco = document.getElementById('grafoMarco');
+    visual.innerHTML = '';
+    const vertices = grafo.v || [];
+    const aristas = grafo.a || [];
+    if (vertices.length === 0) {
+        visual.textContent = '(el lienzo está vacío: genere o agregue vértices)';
+        document.getElementById('grafoZoomEtiqueta').textContent = 'Encajar';
+        return;
+    }
+
+    const resultado = grafoDatos.resultado || {};
+    const resaltadosV = new Set((resultado.resaltados && resultado.resaltados.vertices) || []);
+    const resaltadosA = new Set((resultado.resaltados && resultado.resaltados.aristas) || []);
+    const colores = resultado.colores || {};
+
+    const PAD = 70;
+    const ANCHO_NODO = 76;
+    const ALTO_NODO = 56;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    vertices.forEach((vertice) => {
+        const x = Number.isFinite(vertice.x) ? vertice.x : 0;
+        const y = Number.isFinite(vertice.y) ? vertice.y : 0;
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
+    });
+    const ancho = Math.max(460, maxX - minX + ANCHO_NODO + PAD * 2);
+    const alto = Math.max(320, maxY - minY + ALTO_NODO + PAD * 2);
+    const offsetX = PAD - minX;
+    const offsetY = PAD - minY;
+    const posiciones = {};
+    vertices.forEach((vertice) => {
+        posiciones[vertice.n] = {
+            x: offsetX + (Number.isFinite(vertice.x) ? vertice.x : 0),
+            y: offsetY + (Number.isFinite(vertice.y) ? vertice.y : 0)
+        };
+    });
+    const centro = (nombre) => ({
+        x: posiciones[nombre].x + ANCHO_NODO / 2,
+        y: posiciones[nombre].y + ALTO_NODO / 2
+    });
+
+    const escala = grafoObtenerEscala(marco, ancho, alto);
+    const zoom = document.createElement('div');
+    zoom.className = 'arbol-zoom';
+    zoom.style.width = Math.round(ancho * escala) + 'px';
+    zoom.style.height = Math.round(alto * escala) + 'px';
+    zoom.style.transform = 'scale(' + escala + ')';
+    const anchoMarco = Math.max(marco.clientWidth || 600, 100);
+    const altoMarco = Math.max(marco.clientHeight || 400, 100);
+    zoom.style.marginLeft = Math.max(0, Math.round((anchoMarco - ancho * escala) / 2)) + 'px';
+    zoom.style.marginTop = Math.max(0, Math.round((altoMarco - alto * escala) / 2)) + 'px';
+
+    const lienzo = document.createElement('div');
+    lienzo.className = 'grafo-lienzo';
+    lienzo.style.width = ancho + 'px';
+    lienzo.style.height = alto + 'px';
+
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'arbol-lineas');
+    svg.setAttribute('width', ancho);
+    svg.setAttribute('height', alto);
+
+    if (grafo.dirigido) {
+        const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+        const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+        marker.setAttribute('id', 'grafoPunta');
+        marker.setAttribute('viewBox', '0 0 10 10');
+        marker.setAttribute('refX', '9');
+        marker.setAttribute('refY', '5');
+        marker.setAttribute('markerWidth', '6');
+        marker.setAttribute('markerHeight', '6');
+        marker.setAttribute('orient', 'auto');
+        const punta = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        punta.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');
+        punta.setAttribute('class', 'grafo-flecha');
+        marker.appendChild(punta);
+        defs.appendChild(marker);
+        svg.appendChild(defs);
+    }
+
+    aristas.forEach((arista, indice) => {
+        const a = posiciones[arista.v1];
+        const b = posiciones[arista.v2];
+        if (!a || !b) {
+            return;
+        }
+        const resaltada = resaltadosA.has(indice);
+        const colorManual = grafoColorDe(colores['e:' + arista.n]);
+        let forma;
+        if (arista.v1 === arista.v2) {
+            const c = centro(arista.v1);
+            forma = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            forma.setAttribute('d', 'M ' + (c.x + 16) + ' ' + (c.y - 24)
+                + ' Q ' + (c.x + 82) + ' ' + (c.y - 82)
+                + ' ' + (c.x + 42) + ' ' + (c.y + 12));
+            forma.setAttribute('fill', 'none');
+        } else {
+            const desde = centro(arista.v1);
+            const hasta = centro(arista.v2);
+            const recortado = grafoRecortar(desde.x, desde.y, hasta.x, hasta.y, 34);
+            forma = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            forma.setAttribute('x1', recortado.x1);
+            forma.setAttribute('y1', recortado.y1);
+            forma.setAttribute('x2', recortado.x2);
+            forma.setAttribute('y2', recortado.y2);
+        }
+        forma.setAttribute('class', 'grafo-linea'
+            + (resaltada ? ' resaltada' : ''));
+        if (colorManual) {
+            forma.setAttribute('stroke', colorManual);
+        }
+        forma.style.pointerEvents = 'stroke';
+        forma.addEventListener('click', (evento) => {
+            evento.stopPropagation();
+            if (esResultado) {
+                return;
+            }
+            grafoSeleccion = { tipo: 'arista', nombre: arista.n };
+            grafoDibujar(grafo, esResultado);
+        });
+        svg.appendChild(forma);
+
+        if (grafo.dirigido && arista.v1 !== arista.v2) {
+            forma.setAttribute('marker-end', 'url(#grafoPunta)');
+        }
+        const etiqueta = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        etiqueta.setAttribute('class', 'grafo-etiqueta');
+        etiqueta.setAttribute('x', (posiciones[arista.v1].x + posiciones[arista.v2].x
+            + ANCHO_NODO) / 2);
+        etiqueta.setAttribute('y', (posiciones[arista.v1].y + posiciones[arista.v2].y
+            + ALTO_NODO) / 2 - 8);
+        etiqueta.textContent = arista.n + (Number(arista.p) !== 1
+            ? ' (' + Number(arista.p) + ')' : '');
+        svg.appendChild(etiqueta);
+    });
+    lienzo.appendChild(svg);
+
+    vertices.forEach((vertice) => {
+        const pos = posiciones[vertice.n];
+        const nodo = document.createElement('div');
+        nodo.className = 'grafo-nodo';
+        nodo.style.left = pos.x + 'px';
+        nodo.style.top = pos.y + 'px';
+        nodo.textContent = vertice.n;
+        nodo.title = vertice.n + ' — doble clic para renombrar';
+        if (resaltadosV.has(vertice.n)) {
+            nodo.classList.add('resaltado');
+        }
+        const colorManual = grafoColorDe(colores[vertice.n]);
+        if (colorManual) {
+            nodo.style.background = colorManual;
+            nodo.style.borderColor = colorManual;
+            nodo.style.color = '#ffffff';
+        }
+        if (grafoSeleccion && grafoSeleccion.tipo === 'vertice'
+                && grafoSeleccion.nombre === vertice.n) {
+            nodo.classList.add('seleccionado');
+        }
+        if (grafoPendienteOrigen && grafoPendienteOrigen.area === grafoArea
+                && grafoPendienteOrigen.nombre === vertice.n) {
+            nodo.classList.add('pendiente');
+        }
+        if (!esResultado) {
+            nodo.addEventListener('click', (evento) => {
+                evento.stopPropagation();
+                if (evento.ctrlKey) {
+                    grafoControlClic(vertice.n);
+                    return;
+                }
+                grafoSeleccion = { tipo: 'vertice', nombre: vertice.n };
+                grafoDibujar(grafo, esResultado);
+            });
+            nodo.addEventListener('dblclick', (evento) => {
+                evento.stopPropagation();
+                grafoRenombrarVertice(vertice.n);
+            });
+            nodo.addEventListener('mousedown', (evento) => {
+                if (evento.button !== 0) {
+                    return;
+                }
+                evento.preventDefault();
+                grafoArrastre = {
+                    nombre: vertice.n,
+                    inicioX: evento.clientX,
+                    inicioY: evento.clientY,
+                    x: vertice.x || 0,
+                    y: vertice.y || 0,
+                    escala: escala,
+                    nodo: nodo,
+                    movido: false
+                };
+            });
+        }
+        lienzo.appendChild(nodo);
+    });
+
+    zoom.appendChild(lienzo);
+    visual.appendChild(zoom);
+}
+
+/** Acorta la línea para que no tape el círculo del vértice. */
+function grafoRecortar(x1, y1, x2, y2, radio) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const distancia = Math.hypot(dx, dy) || 1;
+    const ux = dx / distancia;
+    const uy = dy / distancia;
+    return {
+        x1: x1 + ux * radio,
+        y1: y1 + uy * radio,
+        x2: x2 - ux * radio,
+        y2: y2 - uy * radio
+    };
+}
+
+/** Traduce el índice de color del resultado a un color hexadecimal. */
+function grafoColorDe(indice) {
+    if (indice === undefined || indice === null) {
+        return null;
+    }
+    return GRAFO_COLORES[Number(indice) % GRAFO_COLORES.length];
+}
+
+/** Escala de dibujo, con el mismo comportamiento que el árbol de Huffman. */
+function grafoObtenerEscala(marco, ancho, alto) {
+    let escala;
+    if (grafoZoomAuto) {
+        const anchoMarco = Math.max(marco.clientWidth || 600, 100) - 28;
+        const altoMarco = Math.max(marco.clientHeight || 400, 100) - 28;
+        escala = Math.min(anchoMarco / ancho, altoMarco / alto, 1.25);
+    } else {
+        escala = grafoEscala;
+    }
+    escala = Math.max(GRAFO_ESCALA_MIN, Math.min(GRAFO_ESCALA_MAX, escala));
+    grafoEscala = escala;
+    document.getElementById('grafoZoomEtiqueta').textContent = Math.round(escala * 100) + ' %';
+    return escala;
+}
+
+/** Ctrl+clic: primer vértice como origen, segundo como destino. */
+function grafoControlClic(nombre) {
+    if (!grafoPendienteOrigen || grafoPendienteOrigen.area !== grafoArea) {
+        grafoPendienteOrigen = { area: grafoArea, nombre: nombre };
+        grafoMensaje('Origen ' + nombre + ' seleccionado. Haga Ctrl+clic en el destino.', false);
+        grafoDibujar(grafoActual(), false);
+        return;
+    }
+    const origen = grafoPendienteOrigen.nombre;
+    grafoPendienteOrigen = null;
+    const sugerido = 'e' + grafoActual().a.length;
+    const nombreArista = prompt('Nombre de la arista:', sugerido);
+    if (!nombreArista) {
+        return;
+    }
+    grafoAccion('/api/grafos/editar', {
+        cual: grafoArea,
+        accion: 'arista',
+        nombre: nombreArista,
+        origen: origen,
+        destino: nombre,
+        peso: document.getElementById('grafoPeso').value || '1'
+    });
+}
+
+/** Dibuja el reporte, los pasos y las matrices del último resultado. */
+function grafoPintarResultado(resultado) {
+    const caja = document.getElementById('grafoResultado');
+    const pasos = document.getElementById('grafoListaPasos');
+    const matrices = document.getElementById('grafoMatrices');
+    pasos.innerHTML = '';
+    matrices.innerHTML = '';
+    if (!resultado) {
+        caja.textContent = 'Seleccione una operación.';
+        return;
+    }
+    caja.textContent = (resultado.titulo ? resultado.titulo + ': ' : '')
+        + (resultado.mensaje || '');
+    caja.classList.toggle('error', resultado.tipo === 'error');
+    (resultado.lineas || []).forEach((linea) => {
+        const parrafo = document.createElement('div');
+        parrafo.textContent = linea;
+        pasos.appendChild(parrafo);
+    });
+    (resultado.pasos || []).slice(-100).forEach((paso) => {
+        const bloque = document.createElement('div');
+        bloque.className = 'paso';
+        const titulo = document.createElement('strong');
+        titulo.textContent = 'Paso ' + paso.numero + ' — ';
+        bloque.appendChild(titulo);
+        bloque.appendChild(document.createTextNode(paso.descripcion));
+        pasos.appendChild(bloque);
+    });
+    (resultado.matrices || []).forEach((matriz) => {
+        const tarjeta = document.createElement('div');
+        tarjeta.className = 'grafo-matriz-tarjeta';
+        const titulo = document.createElement('h4');
+        titulo.textContent = matriz.titulo;
+        tarjeta.appendChild(titulo);
+        const tabla = document.createElement('table');
+        tabla.className = 'grafo-tabla';
+        const cabecera = document.createElement('tr');
+        const esquina = document.createElement('th');
+        esquina.className = 'grafo-esquina';
+        cabecera.appendChild(esquina);
+        (matriz.columnas || []).forEach((columna) => {
+            const th = document.createElement('th');
+            th.textContent = columna;
+            cabecera.appendChild(th);
+        });
+        const thead = document.createElement('thead');
+        thead.appendChild(cabecera);
+        tabla.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        (matriz.valores || []).forEach((fila, i) => {
+            const tr = document.createElement('tr');
+            const th = document.createElement('th');
+            th.textContent = (matriz.filas && matriz.filas[i]) || '';
+            tr.appendChild(th);
+            fila.forEach((valor) => {
+                const td = document.createElement('td');
+                td.textContent = valor;
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+        tabla.appendChild(tbody);
+        tarjeta.appendChild(tabla);
+        matrices.appendChild(tarjeta);
+    });
+}
+
+// --- Controles del editor ---
+
+function grafoValorCantidad() {
+    return document.getElementById('grafoCantidad').value.trim();
+}
+
+function grafoGenerar() {
+    const valor = grafoValorCantidad();
+    if (/^\d+$/.test(valor)) {
+        grafoAccion('/api/grafos/editar', {
+            cual: grafoArea, accion: 'generar', cantidad: valor
+        });
+    } else {
+        grafoAccion('/api/grafos/editar', {
+            cual: grafoArea, accion: 'vertice', nombre: valor
+        });
+    }
+}
+
+function grafoAgregarVertice() {
+    const valor = grafoValorCantidad();
+    const nombre = valor && !/^\d+$/.test(valor)
+        ? valor : prompt('Nombre del vértice:', 'V' + grafoActual().v.length);
+    if (!nombre) {
+        return;
+    }
+    grafoAccion('/api/grafos/editar', {
+        cual: grafoArea, accion: 'vertice', nombre: nombre,
+        x: 80 + (grafoActual().v.length % 5) * 140,
+        y: 80 + Math.floor(grafoActual().v.length / 5) * 120
+    });
+}
+
+function grafoAgregarArista() {
+    const nombre = document.getElementById('grafoNombreArista').value.trim()
+        || 'e' + grafoActual().a.length;
+    grafoAccion('/api/grafos/editar', {
+        cual: grafoArea,
+        accion: 'arista',
+        nombre: nombre,
+        origen: document.getElementById('grafoOrigen').value.trim(),
+        destino: document.getElementById('grafoDestino').value.trim(),
+        peso: document.getElementById('grafoPeso').value || '1'
+    });
+}
+
+function grafoRenombrarVertice(anterior) {
+    const nuevo = prompt('Nuevo nombre:', anterior);
+    if (!nuevo || nuevo === anterior) {
+        return;
+    }
+    grafoAccion('/api/grafos/editar', {
+        cual: grafoArea, accion: 'renombrar', nombre: anterior, nuevo: nuevo
+    });
+}
+
+function grafoRenombrarSeleccion() {
+    if (!grafoSeleccion || grafoSeleccion.tipo !== 'vertice') {
+        grafoMensaje('Seleccione un vértice para renombrarlo.', true);
+        return;
+    }
+    grafoRenombrarVertice(grafoSeleccion.nombre);
+}
+
+function grafoEliminarSeleccion() {
+    if (!grafoSeleccion) {
+        grafoMensaje('Seleccione un vértice o una arista en el lienzo.', true);
+        return;
+    }
+    grafoAccion('/api/grafos/editar', {
+        cual: grafoArea,
+        accion: grafoSeleccion.tipo === 'vertice' ? 'eliminarVertice' : 'eliminarArista',
+        nombre: grafoSeleccion.nombre
+    }).then(() => { grafoSeleccion = null; });
+}
+
+async function grafoGuardar() {
+    try {
+        const datos = await grafoApi('/api/grafos/exportar', { cual: grafoArea });
+        const contenido = JSON.stringify(JSON.parse(datos.json), null, 2);
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(new Blob([contenido],
+            { type: 'application/json' }));
+        enlace.download = 'grafo-' + grafoArea + '.json';
+        enlace.click();
+        URL.revokeObjectURL(enlace.href);
+        grafoMensaje('Grafo guardado correctamente.', false);
+    } catch (error) {
+        grafoMostrarError(error);
+    }
+}
+
+function grafoCargarArchivo(evento) {
+    const archivo = evento.target.files[0];
+    if (!archivo) {
+        return;
+    }
+    const lector = new FileReader();
+    lector.onload = () => grafoAccion('/api/grafos/cargar', {
+        cual: grafoArea, json: lector.result
+    }, 'Grafo cargado correctamente.');
+    lector.onerror = () => grafoMensaje('No se pudo leer el archivo.', true);
+    lector.readAsText(archivo);
+    evento.target.value = '';
+}
+
+// --- Operaciones, algoritmos y análisis ---
+
+function grafoCampoObligatorio(id, mensaje) {
+    const valor = document.getElementById(id).value.trim();
+    if (!valor) {
+        throw new Error(mensaje);
+    }
+    return valor;
+}
+
+function grafoEjecutarOperacion() {
+    grafoArea = 'principal';
+    const operacion = document.getElementById('grafoOperacion').value;
+    const parametros = { operacion: operacion };
+    try {
+        if (operacion === 'fusion') {
+            parametros.v1 = grafoCampoObligatorio('grafoOrigen', 'Escriba el primer vértice.');
+            parametros.v2 = grafoCampoObligatorio('grafoDestino', 'Escriba el segundo vértice.');
+        } else if (operacion === 'eliminarVertice' || operacion === 'contraccion'
+                || operacion === 'eliminarArista') {
+            parametros.nombre = grafoCampoObligatorio('grafoNombreArista',
+                'Escriba el nombre del elemento.');
+        } else if (operacion === 'adicion') {
+            parametros.nombre = grafoCampoObligatorio('grafoNombreArista',
+                'Escriba el nombre de la arista.');
+            parametros.origen = grafoCampoObligatorio('grafoOrigen', 'Escriba el origen.');
+            parametros.destino = grafoCampoObligatorio('grafoDestino', 'Escriba el destino.');
+            parametros.peso = document.getElementById('grafoPeso').value || '1';
+        }
+        grafoAccion('/api/grafos/operacion', parametros);
+    } catch (error) {
+        grafoMostrarError(error);
+    }
+}
+
+function grafoAreaPorAlgoritmo(algoritmo) {
+    if (algoritmo === 'centro') {
+        return 'centro';
+    }
+    if (algoritmo === 'distancia') {
+        return 'dist1';
+    }
+    if (algoritmo === 'expansionMin' || algoritmo === 'expansionMax') {
+        return 'arbol1';
+    }
+    return 'algoritmos';
+}
+
+function grafoEjecutarAlgoritmo() {
+    const algoritmo = document.getElementById('grafoAlgoritmo').value;
+    grafoArea = grafoAreaPorAlgoritmo(algoritmo);
+    grafoAccion('/api/grafos/algoritmo', {
+        algoritmo: algoritmo,
+        origen: document.getElementById('grafoAlgoritmoOrigen').value.trim(),
+        destino: document.getElementById('grafoAlgoritmoDestino').value.trim(),
+        k: document.getElementById('grafoK').value || '0'
+    });
+}
+
+function grafoEjecutarArbol() {
+    const algoritmo = document.getElementById('grafoArbol').value;
+    grafoArea = grafoAreaPorAlgoritmo(algoritmo);
+    grafoAccion('/api/grafos/algoritmo', { algoritmo: algoritmo });
+}
+
+function grafoEjecutarMatriz() {
+    grafoArea = 'principal';
+    grafoAccion('/api/grafos/matriz', {
+        tipo: document.getElementById('grafoMatriz').value
+    });
+}
+
+function grafoEjecutarAnalisis(nombre) {
+    grafoArea = 'principal';
+    grafoAccion('/api/grafos/analisis', { analisis: nombre });
+}
+
+function grafoColorManual() {
+    if (!grafoSeleccion) {
+        grafoMensaje('Seleccione un vértice o arista en el lienzo.', true);
+        return;
+    }
+    const objeto = grafoSeleccion.tipo === 'arista'
+        ? 'e:' + grafoSeleccion.nombre : grafoSeleccion.nombre;
+    grafoAccion('/api/grafos/analisis', {
+        analisis: 'manual',
+        objeto: objeto,
+        color: document.getElementById('grafoColor').value
+    }, 'Color aplicado.');
+}
+
+function grafoZoomMenos() {
+    grafoZoomAuto = false;
+    grafoEscala = Math.max(GRAFO_ESCALA_MIN, Math.round(grafoEscala * 0.8 * 100) / 100);
+    grafoPintar();
+}
+
+function grafoZoomMas() {
+    grafoZoomAuto = false;
+    grafoEscala = Math.min(GRAFO_ESCALA_MAX, Math.round(grafoEscala * 1.25 * 100) / 100);
+    grafoPintar();
+}
+
+function grafoZoomEncajar() {
+    grafoZoomAuto = true;
+    grafoPintar();
+}
+
+// --- Registro de eventos del módulo ---
+
+document.getElementById('grafoArea').addEventListener('change', (evento) => {
+    grafoArea = evento.target.value;
+    grafoSeleccion = null;
+    grafoPendienteOrigen = null;
+    grafoPintar();
+});
+
+/** Aplica un módulo del menú de grafos y su área de trabajo asociada. */
+function grafoAplicarCategoria(categoria) {
+    grafoCategoria = categoria;
+    const areasPorCategoria = {
+        algoritmos: 'algoritmos',
+        arboles: 'arbol1',
+        conceptos: 'centro',
+        matrices: 'principal',
+        operaciones: 'principal',
+        coloreado: 'principal',
+        independientes: 'principal',
+        dominantes: 'principal',
+        pareamiento: 'principal'
+    };
+    if (areasPorCategoria[grafoCategoria]) {
+        grafoArea = areasPorCategoria[grafoCategoria];
+    }
+    grafoSeleccion = null;
+    grafoPendienteOrigen = null;
+}
+
+/** Selecciona un módulo del menú de grafos y refresca la vista de trabajo. */
+function grafoSeleccionarCategoria(categoria) {
+    grafoAplicarCategoria(categoria);
+    grafoPintar();
+}
+
+document.querySelectorAll('[data-grafocategoria]').forEach((boton) => {
+    boton.addEventListener('click', () => {
+        grafoAbrir(boton.dataset.grafocategoria);
+    });
+});
+
+document.getElementById('grafoBtnGenerar').addEventListener('click', grafoGenerar);
+document.getElementById('grafoBtnVertice').addEventListener('click', grafoAgregarVertice);
+document.getElementById('grafoBtnArista').addEventListener('click', grafoAgregarArista);
+document.getElementById('grafoBtnRenombrar').addEventListener('click', grafoRenombrarSeleccion);
+document.getElementById('grafoBtnEliminar').addEventListener('click', grafoEliminarSeleccion);
+document.getElementById('grafoBtnLimpiar').addEventListener('click', () => {
+    grafoAccion('/api/grafos/editar', { cual: grafoArea, accion: 'limpiar' });
+});
+document.getElementById('grafoBtnCopiar').addEventListener('click', () => {
+    grafoAccion('/api/grafos/editar', {
+        cual: grafoArea,
+        accion: 'copiar',
+        destinoGrafo: document.getElementById('grafoCopiarDestino').value
+    });
+});
+document.getElementById('grafoBtnDirigido').addEventListener('click', () => {
+    grafoAccion('/api/grafos/editar', {
+        cual: grafoArea,
+        accion: 'dirigido',
+        valor: document.getElementById('grafoDirigido').checked ? '1' : '0'
+    });
+});
+document.getElementById('grafoBtnGuardar').addEventListener('click', grafoGuardar);
+document.getElementById('grafoBtnCargar').addEventListener('click', () => {
+    document.getElementById('grafoArchivo').click();
+});
+document.getElementById('grafoArchivo').addEventListener('change', grafoCargarArchivo);
+document.getElementById('grafoBtnCirculo').addEventListener('click', () => {
+    grafoAccion('/api/grafos/editar', {
+        cual: grafoArea, accion: 'disponer', circulo: '1'
+    });
+});
+document.getElementById('grafoBtnMalla').addEventListener('click', () => {
+    grafoAccion('/api/grafos/editar', {
+        cual: grafoArea, accion: 'disponer', circulo: '0'
+    });
+});
+
+document.getElementById('grafoAlgoritmo').addEventListener('change', (evento) => {
+    grafoArea = grafoAreaPorAlgoritmo(evento.target.value);
+    grafoPintar();
+});
+document.getElementById('grafoArbol').addEventListener('change', (evento) => {
+    grafoArea = grafoAreaPorAlgoritmo(evento.target.value);
+    grafoPintar();
+});
+document.getElementById('grafoBtnAlgoritmo').addEventListener('click', grafoEjecutarAlgoritmo);
+document.getElementById('grafoBtnArbol').addEventListener('click', grafoEjecutarArbol);
+document.getElementById('grafoBtnConceptos').addEventListener('click', () => {
+    document.getElementById('grafoArbol').value = 'centro';
+    grafoEjecutarArbol();
+});
+document.getElementById('grafoBtnOperacion').addEventListener('click', grafoEjecutarOperacion);
+document.getElementById('grafoBtnMatriz').addEventListener('click', grafoEjecutarMatriz);
+document.getElementById('grafoBtnColoreado').addEventListener('click', () => {
+    grafoEjecutarAnalisis(document.getElementById('grafoColoreado').value);
+});
+document.getElementById('grafoBtnColorManual').addEventListener('click', grafoColorManual);
+document.getElementById('grafoBtnIndependientes').addEventListener('click', () => {
+    grafoEjecutarAnalisis(document.getElementById('grafoIndependientes').value);
+});
+document.getElementById('grafoBtnDominantes').addEventListener('click', () => {
+    grafoEjecutarAnalisis('dominantes');
+});
+document.getElementById('grafoBtnPareamiento').addEventListener('click', () => {
+    grafoEjecutarAnalisis('pareamiento');
+});
+document.getElementById('grafoBtnReiniciar').addEventListener('click', () => {
+    grafoSeleccion = null;
+    grafoPendienteOrigen = null;
+    grafoAccion('/api/grafos/reiniciar', {}, 'Todos los lienzos quedaron limpios.');
+});
+
+document.getElementById('grafoZoomMenos').addEventListener('click', grafoZoomMenos);
+document.getElementById('grafoZoomMas').addEventListener('click', grafoZoomMas);
+document.getElementById('grafoZoomEncajar').addEventListener('click', grafoZoomEncajar);
+document.getElementById('grafoMarco').addEventListener('wheel', (evento) => {
+    if (!evento.ctrlKey) {
+        return;
+    }
+    evento.preventDefault();
+    grafoZoomAuto = false;
+    grafoEscala = evento.deltaY < 0
+        ? Math.min(GRAFO_ESCALA_MAX, Math.round(grafoEscala * 1.15 * 100) / 100)
+        : Math.max(GRAFO_ESCALA_MIN, Math.round(grafoEscala * 0.87 * 100) / 100);
+    grafoPintar();
+}, { passive: false });
+document.getElementById('grafoMarco').addEventListener('dblclick', grafoZoomEncajar);
+document.getElementById('grafoMarco').addEventListener('click', () => {
+    if (grafoPendienteOrigen) {
+        grafoPendienteOrigen = null;
+        grafoPintar();
+    }
+});
+
+document.addEventListener('mousemove', (evento) => {
+    if (!grafoArrastre) {
+        return;
+    }
+    const dx = (evento.clientX - grafoArrastre.inicioX) / grafoArrastre.escala;
+    const dy = (evento.clientY - grafoArrastre.inicioY) / grafoArrastre.escala;
+    if (Math.abs(dx) + Math.abs(dy) > 2) {
+        grafoArrastre.movido = true;
+        grafoArrastre.nodo.style.left = (grafoArrastre.x + dx + 70) + 'px';
+        grafoArrastre.nodo.style.top = (grafoArrastre.y + dy + 70) + 'px';
+        grafoArrastre.xFinal = grafoArrastre.x + dx;
+        grafoArrastre.yFinal = grafoArrastre.y + dy;
+    }
+});
+
+document.addEventListener('mouseup', () => {
+    if (!grafoArrastre) {
+        return;
+    }
+    const arrastre = grafoArrastre;
+    grafoArrastre = null;
+    if (!arrastre.movido) {
+        return;
+    }
+    grafoAccion('/api/grafos/editar', {
+        cual: grafoArea,
+        accion: 'mover',
+        nombre: arrastre.nombre,
+        x: Math.round(arrastre.xFinal),
+        y: Math.round(arrastre.yFinal)
+    }).then(() => { grafoSeleccion = null; });
+});
