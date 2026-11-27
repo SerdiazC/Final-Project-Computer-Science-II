@@ -71,6 +71,12 @@ body {
     flex-wrap: wrap;
 }
 
+/* La barra superior aparece solo después de la primera selección. */
+.nav-superior[hidden],
+.nav-superior .nav-desplegable[hidden] {
+    display: none !important;
+}
+
 .nav-item {
     display: inline-flex;
     align-items: center;
@@ -213,6 +219,12 @@ body {
     margin-bottom: 12px;
     border-bottom: 2px solid var(--fondo);
     padding-bottom: 10px;
+}
+
+/* Título del módulo terminal seleccionado dentro de Grafos. */
+.grafo-titulo {
+    text-align: center;
+    font-weight: 700;
 }
 
 .ayuda {
@@ -1656,7 +1668,8 @@ button.mudo:hover {
 #vista-internas .boton-grande,
 #vista-externas .boton-grande,
 #vista-indices .boton-grande,
-#vista-grafos-menu .boton-grande {
+#vista-grafos-menu .boton-grande,
+#vista-grafos-algoritmos .boton-grande {
     font-size: 1.34rem;
     min-height: 112px;
 }
@@ -2077,4 +2090,193 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
 .grafo-muestra-resaltada {
     background: #d90429;
     height: 4px;
+}
+
+/* ==========================================================================
+   GRAFOS: espacio de trabajo a todo el ancho, sin columnas laterales.
+   Solo afecta a la vista de grafos; el resto del aplicativo se mantiene igual.
+   ========================================================================== */
+#vista-grafos {
+    padding: 18px 22px 24px;
+}
+
+#vista-grafos .grafo-encabezado {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    margin-bottom: 12px;
+}
+
+#vista-grafos .grafo-titulo {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 1.25rem;
+}
+
+#vista-grafos .grafo-encabezado #grafoBtnReiniciar {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+#vista-grafos .grafo-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    background: #f8fafc;
+}
+
+#vista-grafos .grafo-toolbar .fila {
+    margin-top: 0;
+    gap: 8px 10px;
+}
+
+#vista-grafos .grafo-toolbar .fila label {
+    flex: 1 1 140px;
+    font-size: 0.78rem;
+}
+
+#vista-grafos .grafo-toolbar button {
+    flex: 0 0 auto;
+}
+
+#vista-grafos #grafoMensaje {
+    margin: 10px 0 0;
+}
+
+#vista-grafos .grafo-controles {
+    display: grid;
+    grid-template-columns: minmax(260px, 0.8fr) minmax(420px, 1.2fr);
+    gap: 10px;
+    margin-top: 10px;
+    align-items: stretch;
+}
+
+#vista-grafos .grafo-col-izq,
+#vista-grafos .grafo-col-der {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+#vista-grafos .grafo-panel {
+    margin-top: 0;
+}
+
+#vista-grafos .grafo-panel .fila {
+    margin-top: 0;
+}
+
+#vista-grafos .grafo-panel-titulo {
+    margin: 0 0 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--texto-suave);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+#vista-grafos .grafo-col-der .grafo-panel {
+    flex: 1 1 auto;
+}
+
+#vista-grafos #grafoPanelNombres .fila label {
+    flex: 1 1 220px;
+}
+
+@media (max-width: 980px) {
+    #vista-grafos .grafo-controles {
+        grid-template-columns: 1fr;
+    }
+}
+
+#vista-grafos .grafo-area-trabajo,
+#vista-grafos .grafo-resultado-panel {
+    margin-top: 12px;
+    padding: 12px 14px 14px;
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+#vista-grafos .grafo-area-cabecera,
+#vista-grafos .grafo-resultado-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--fondo);
+}
+
+#vista-grafos .grafo-area-cabecera h3,
+#vista-grafos .grafo-resultado-cabecera h3 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 1rem;
+    color: var(--texto);
+}
+
+#vista-grafos .grafo-area-trabajo .piloto {
+    display: block;
+    margin-top: 0;
+}
+
+#vista-grafos .grafo-area-trabajo .arbol-marco {
+    width: 100%;
+    height: min(58vh, 560px);
+    min-height: 340px;
+    flex: 1 1 auto;
+}
+
+#vista-grafos .grafo-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: var(--texto);
+}
+
+#vista-grafos .grafo-resultado-panel #grafoResultado {
+    margin: 0 0 10px;
+}
+
+#vista-grafos .grafo-resultado-panel .lista-pasos {
+    height: min(26vh, 240px);
+    max-height: min(26vh, 240px);
+}
+
+@media (max-width: 860px) {
+    #vista-grafos .grafo-encabezado {
+        flex-wrap: wrap;
+    }
+
+    #vista-grafos .grafo-encabezado #grafoBtnReiniciar {
+        position: static;
+        transform: none;
+    }
+
+    #vista-grafos .grafo-controles {
+        flex-direction: column;
+    }
+
+    #vista-grafos .grafo-panel {
+        flex-basis: auto;
+    }
+
+    #vista-grafos .grafo-area-cabecera {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 }

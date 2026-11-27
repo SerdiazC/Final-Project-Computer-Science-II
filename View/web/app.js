@@ -134,8 +134,18 @@ function mostrarVista(id) {
     document.getElementById(id).hidden = false;
 }
 
+/** Muestra solo el botón Inicio en la barra superior tras la primera acción. */
+function activarNavInicio() {
+    const barra = document.getElementById('navSuperior');
+    barra.hidden = false;
+    barra.querySelectorAll('.nav-desplegable').forEach((grupo) => {
+        grupo.hidden = true;
+    });
+}
+
 /** Navega a una vista nueva guardando la anterior en el historial. */
 function navegarA(id, migas) {
+    activarNavInicio();
     historial.push({ id, migas });
     mostrarVista(id, migas);
 }
@@ -1059,12 +1069,8 @@ document.getElementById('btnVerResiduos').addEventListener('click', () => {
         ['Algoritmos de búsqueda', 'Búsquedas internas', 'Búsquedas por residuos']);
 });
 
-// --- Botones "Volver" estáticos ---
-document.querySelectorAll('.btn-volver[data-volver]').forEach((boton) => {
-    boton.addEventListener('click', volver);
-});
-document.getElementById('btnVolverMetodo').addEventListener('click', volver);
-document.getElementById('btnVolverPlaceholder').addEventListener('click', volver);
+// --- Botones de navegación superior ---
+document.getElementById('navBtnVolver').addEventListener('click', volver);
 
 // --- Hojas: métodos de búsqueda ---
 document.querySelectorAll('[data-metodo]').forEach((boton) => {
@@ -4361,6 +4367,23 @@ async function grafoCargarEstado() {
     }
 }
 
+const GRAFO_TITULOS = {
+    algoritmos: 'Algoritmos',
+    arboles: 'Árboles',
+    conceptos: 'Conceptos',
+    operaciones: 'Operaciones',
+    matrices: 'Matrices',
+    coloreado: 'Coloreado',
+    independientes: 'Independientes',
+    dominantes: 'Dominantes',
+    pareamiento: 'Pareamiento'
+};
+
+/** Coloca el título del módulo terminal en la vista de trabajo. */
+function grafoPonerTitulo(texto) {
+    document.getElementById('grafoTituloVista').textContent = texto;
+}
+
 /** Abre la vista de trabajo de grafos con el módulo elegido en el menú. */
 function grafoAbrir(categoria) {
     grafoSeleccion = null;
@@ -4368,11 +4391,35 @@ function grafoAbrir(categoria) {
     if (categoria) {
         grafoAplicarCategoria(categoria);
     }
-    const etiqueta = categoria
-        ? categoria.charAt(0).toUpperCase() + categoria.slice(1)
-        : 'Grafos';
+    const etiqueta = GRAFO_TITULOS[categoria] || 'Grafos';
+    grafoPonerTitulo(etiqueta);
     navegarA('vista-grafos', ['Grafos', etiqueta]);
     grafoCargarEstado();
+}
+
+/** Abre la vista de trabajo con un algoritmo de rutas preseleccionado. */
+async function grafoAbrirAlgoritmo(algoritmo) {
+    grafoAplicarCategoria('algoritmos');
+    document.getElementById('grafoAlgoritmo').value = algoritmo;
+    grafoArea = grafoAreaPorAlgoritmo(algoritmo);
+    const etiquetas = {
+        dijkstra: 'Dijkstra',
+        bellman: 'Bellman-Ford',
+        floyd: 'Floyd-Warshall'
+    };
+    grafoPonerTitulo(etiquetas[algoritmo] || algoritmo);
+    navegarA('vista-grafos',
+        ['Grafos', 'Algoritmos', etiquetas[algoritmo] || algoritmo]);
+    grafoActualizarCamposAlgoritmo();
+    await grafoCargarEstado();
+    const conOrigen = algoritmo === 'floyd'
+        || document.getElementById('grafoAlgoritmoOrigen').value.trim();
+    if (grafoActual().v.length && conOrigen) {
+        grafoEjecutarAlgoritmo();
+    } else {
+        grafoMensaje((etiquetas[algoritmo] || algoritmo)
+            + ' seleccionado. Prepare el grafo y presione Calcular.', false);
+    }
 }
 
 /** @return grafo del área actualmente seleccionada. */
@@ -4390,7 +4437,7 @@ function grafoParaDibujar() {
     return { grafo: grafoActual(), esResultado: false };
 }
 
-/** Muestra únicamente el panel del módulo elegido; el editor queda fijo. */
+/** Muestra únicamente el panel del módulo elegido; los paneles fijos quedan visibles. */
 function grafoPintarPaneles(esResultado) {
     const paneles = {
         algoritmos: 'grafoPanelAlgoritmos',
@@ -4407,15 +4454,16 @@ function grafoPintarPaneles(esResultado) {
         document.getElementById(paneles[categoria]).hidden = categoria !== grafoCategoria;
     });
     document.getElementById('grafoPanelEditor').hidden = false;
+    document.getElementById('grafoPanelDisposicion').hidden = false;
+    grafoActualizarCamposAlgoritmo();
     document.querySelectorAll('[data-grafocategoria]').forEach((boton) => {
         boton.setAttribute('aria-pressed',
             boton.dataset.grafocategoria === grafoCategoria ? 'true' : 'false');
     });
-    document.getElementById('grafoArea').value = grafoArea;
     document.getElementById('grafoDirigido').checked = Boolean(grafoActual().dirigido);
     const titulo = esResultado && grafoDatos.resultado
         ? 'Resultado: ' + grafoDatos.resultado.titulo
-        : 'Lienzo del área: ' + grafoArea;
+        : 'Grafo compartido';
     document.getElementById('grafoTituloLienzo').textContent = titulo;
 }
 
@@ -4773,30 +4821,42 @@ function grafoValorCantidad() {
 }
 
 function grafoGenerar() {
-    const valor = grafoValorCantidad();
-    if (/^\d+$/.test(valor)) {
-        grafoAccion('/api/grafos/editar', {
-            cual: grafoArea, accion: 'generar', cantidad: valor
-        });
-    } else {
-        grafoAccion('/api/grafos/editar', {
-            cual: grafoArea, accion: 'vertice', nombre: valor
-        });
-    }
-}
-
-function grafoAgregarVertice() {
-    const valor = grafoValorCantidad();
-    const nombre = valor && !/^\d+$/.test(valor)
-        ? valor : prompt('Nombre del vértice:', 'V' + grafoActual().v.length);
-    if (!nombre) {
+    const cantidad = grafoValorCantidad();
+    if (!/^\d+$/.test(cantidad)) {
+        grafoMensaje('Escriba la cantidad de vértices que desea generar.', true);
         return;
     }
     grafoAccion('/api/grafos/editar', {
-        cual: grafoArea, accion: 'vertice', nombre: nombre,
-        x: 80 + (grafoActual().v.length % 5) * 140,
-        y: 80 + Math.floor(grafoActual().v.length / 5) * 120
+        cual: grafoArea,
+        accion: 'generar',
+        cantidad: cantidad,
+        tipo: document.getElementById('grafoTipoNombre').value
     });
+}
+
+/** Devuelve A, B, ..., Z, AA... para un índice empezando en 1. */
+function grafoNombreLetra(indice) {
+    let nombre = '';
+    let valor = indice;
+    while (valor > 0) {
+        valor--;
+        nombre = String.fromCharCode(65 + (valor % 26)) + nombre;
+        valor = Math.floor(valor / 26);
+    }
+    return nombre;
+}
+
+function grafoAgregarVertice() {
+    const total = grafoActual().v.length;
+    const tipo = document.getElementById('grafoTipoNombre').value;
+    const nombre = document.getElementById('grafoNombreVertice').value.trim()
+        || (tipo === 'letras' ? grafoNombreLetra(total + 1) : String(total + 1));
+    grafoAccion('/api/grafos/editar', {
+        cual: grafoArea, accion: 'vertice', nombre: nombre,
+        x: 80 + (total % 5) * 140,
+        y: 80 + Math.floor(total / 5) * 120
+    });
+    document.getElementById('grafoNombreVertice').value = '';
 }
 
 function grafoAgregarArista() {
@@ -4810,6 +4870,7 @@ function grafoAgregarArista() {
         destino: document.getElementById('grafoDestino').value.trim(),
         peso: document.getElementById('grafoPeso').value || '1'
     });
+    document.getElementById('grafoNombreArista').value = '';
 }
 
 function grafoRenombrarVertice(anterior) {
@@ -4907,17 +4968,9 @@ function grafoEjecutarOperacion() {
     }
 }
 
-function grafoAreaPorAlgoritmo(algoritmo) {
-    if (algoritmo === 'centro') {
-        return 'centro';
-    }
-    if (algoritmo === 'distancia') {
-        return 'dist1';
-    }
-    if (algoritmo === 'expansionMin' || algoritmo === 'expansionMax') {
-        return 'arbol1';
-    }
-    return 'algoritmos';
+/** Todas las operaciones trabajan sobre el mismo grafo compartido. */
+function grafoAreaPorAlgoritmo() {
+    return 'principal';
 }
 
 function grafoEjecutarAlgoritmo() {
@@ -4982,30 +5035,10 @@ function grafoZoomEncajar() {
 
 // --- Registro de eventos del módulo ---
 
-document.getElementById('grafoArea').addEventListener('change', (evento) => {
-    grafoArea = evento.target.value;
-    grafoSeleccion = null;
-    grafoPendienteOrigen = null;
-    grafoPintar();
-});
-
-/** Aplica un módulo del menú de grafos y su área de trabajo asociada. */
+/** Aplica un módulo del menú de grafos sobre el grafo compartido. */
 function grafoAplicarCategoria(categoria) {
     grafoCategoria = categoria;
-    const areasPorCategoria = {
-        algoritmos: 'algoritmos',
-        arboles: 'arbol1',
-        conceptos: 'centro',
-        matrices: 'principal',
-        operaciones: 'principal',
-        coloreado: 'principal',
-        independientes: 'principal',
-        dominantes: 'principal',
-        pareamiento: 'principal'
-    };
-    if (areasPorCategoria[grafoCategoria]) {
-        grafoArea = areasPorCategoria[grafoCategoria];
-    }
+    grafoArea = 'principal';
     grafoSeleccion = null;
     grafoPendienteOrigen = null;
 }
@@ -5018,7 +5051,18 @@ function grafoSeleccionarCategoria(categoria) {
 
 document.querySelectorAll('[data-grafocategoria]').forEach((boton) => {
     boton.addEventListener('click', () => {
-        grafoAbrir(boton.dataset.grafocategoria);
+        const categoria = boton.dataset.grafocategoria;
+        if (categoria === 'algoritmos') {
+            navegarA('vista-grafos-algoritmos', ['Grafos', 'Algoritmos']);
+        } else {
+            grafoAbrir(categoria);
+        }
+    });
+});
+
+document.querySelectorAll('[data-grafaalgoritmo]').forEach((boton) => {
+    boton.addEventListener('click', () => {
+        grafoAbrirAlgoritmo(boton.dataset.grafaalgoritmo);
     });
 });
 
@@ -5029,13 +5073,6 @@ document.getElementById('grafoBtnRenombrar').addEventListener('click', grafoReno
 document.getElementById('grafoBtnEliminar').addEventListener('click', grafoEliminarSeleccion);
 document.getElementById('grafoBtnLimpiar').addEventListener('click', () => {
     grafoAccion('/api/grafos/editar', { cual: grafoArea, accion: 'limpiar' });
-});
-document.getElementById('grafoBtnCopiar').addEventListener('click', () => {
-    grafoAccion('/api/grafos/editar', {
-        cual: grafoArea,
-        accion: 'copiar',
-        destinoGrafo: document.getElementById('grafoCopiarDestino').value
-    });
 });
 document.getElementById('grafoBtnDirigido').addEventListener('click', () => {
     grafoAccion('/api/grafos/editar', {
@@ -5060,8 +5097,14 @@ document.getElementById('grafoBtnMalla').addEventListener('click', () => {
     });
 });
 
+function grafoActualizarCamposAlgoritmo() {
+    const algoritmo = document.getElementById('grafoAlgoritmo').value;
+    document.getElementById('grafoCampoK').hidden = algoritmo !== 'floyd';
+}
+
 document.getElementById('grafoAlgoritmo').addEventListener('change', (evento) => {
     grafoArea = grafoAreaPorAlgoritmo(evento.target.value);
+    grafoActualizarCamposAlgoritmo();
     grafoPintar();
 });
 document.getElementById('grafoArbol').addEventListener('change', (evento) => {

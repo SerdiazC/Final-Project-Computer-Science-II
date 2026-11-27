@@ -68,16 +68,39 @@ public class Grafo {
         return true;
     }
 
-    /** Genera vértices V0, V1... en diagonal, como el editor de Python. */
+    /** Genera vértices numerados desde 1, en diagonal. */
     public int generarVertices(int cantidad) {
+        return generarVertices(cantidad, "numeros");
+    }
+
+    /**
+     * Genera vértices con nombres numéricos (1, 2, 3...) o por letras
+     * (A, B, C...; después de Z continúa con AA, AB, ...).
+     */
+    public int generarVertices(int cantidad, String tipo) {
+        boolean letras = "letras".equalsIgnoreCase(tipo);
         int creados = 0;
+        int inicio = vertices.size() + 1;
         for (int i = 0; i < cantidad; i++) {
-            String nombre = "V" + vertices.size();
+            int indice = inicio + i;
+            String nombre = letras ? nombreLetra(indice) : String.valueOf(indice);
             if (agregarVertice(nombre, 50 + creados * 60, 50 + creados * 60)) {
                 creados++;
             }
         }
         return creados;
+    }
+
+    /** Convierte un índice 1-based en A, B, ..., Z, AA, AB, ... */
+    private static String nombreLetra(int indice) {
+        StringBuilder nombre = new StringBuilder();
+        int valor = indice;
+        while (valor > 0) {
+            valor--;
+            nombre.insert(0, (char) ('A' + (valor % 26)));
+            valor /= 26;
+        }
+        return nombre.toString();
     }
 
     public boolean eliminarVertice(String nombre) {

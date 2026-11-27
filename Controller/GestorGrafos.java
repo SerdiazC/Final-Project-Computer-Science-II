@@ -39,14 +39,19 @@ public class GestorGrafos {
         reiniciar();
     }
 
-    /** Deja todos los lienzos vacíos (el de algoritmos queda dirigido). */
+    /**
+     * Deja el grafo vacío. Todos los identificadores de área apuntan al mismo
+     * objeto para que el grafo creado en cualquier módulo esté disponible en
+     * todos los demás.
+     */
     public final void reiniciar() {
         grafos.clear();
+        Grafo compartido = new Grafo();
         for (String area : AREAS) {
-            grafos.put(area, new Grafo("algoritmos".equals(area)));
+            grafos.put(area, compartido);
         }
         resultado = ResultadoGrafo.informacion("Grafos",
-                "Seleccione una categoría y un área de trabajo para comenzar.");
+                "Construya un grafo; estará disponible en todos los módulos.");
         grafoResultado = null;
     }
 
@@ -71,7 +76,7 @@ public class GestorGrafos {
         return grafoResultado;
     }
 
-    /** Ejecuta una acción de edición sobre el área indicada. */
+    /** Ejecuta una acción de edición sobre el grafo compartido. */
     public ResultadoGrafo editar(String cual, String accion,
             Map<String, String> parametros) {
         Grafo grafo = getGrafo(cual);
@@ -82,7 +87,11 @@ public class GestorGrafos {
                     throw new IllegalArgumentException(
                             "La cantidad de vértices debe estar entre 1 y 50.");
                 }
-                int creados = grafo.generarVertices(cantidad);
+                String tipo = texto(parametros, "tipo");
+                if (tipo.isBlank()) {
+                    tipo = "numeros";
+                }
+                int creados = grafo.generarVertices(cantidad, tipo);
                 return confirmar("Vértices generados",
                         "Se agregaron " + creados + " vértices.");
             }
@@ -95,7 +104,7 @@ public class GestorGrafos {
                             "El vértice '" + nombre + "' ya existe o el nombre está vacío.");
                 }
                 return confirmar("Vértice agregado",
-                        "Vértice '" + nombre + "' agregado al área " + cual + ".");
+                        "Vértice '" + nombre + "' agregado al grafo compartido.");
             }
             case "arista": {
                 String nombre = texto(parametros, "nombre");
@@ -172,8 +181,8 @@ public class GestorGrafos {
             case "dirigido": {
                 grafo.setDirigido(leerBandera(parametros, "valor"));
                 return confirmar("Dirección actualizada",
-                        "El área " + cual + " ahora es "
-                        + (grafo.isDirigido() ? "dirigida" : "no dirigida") + ".");
+                        "El grafo ahora es "
+                        + (grafo.isDirigido() ? "dirigido" : "no dirigido") + ".");
             }
             case "copiar": {
                 String destino = texto(parametros, "destinoGrafo");
@@ -219,10 +228,10 @@ public class GestorGrafos {
                     a.getPeso());
         }
         return confirmar("Grafo cargado",
-                "Grafo cargado correctamente en el área " + cual + ".");
+                "Grafo cargado correctamente en el lienzo compartido.");
     }
 
-    /** Exporta un área en el mismo JSON que usa el editor de Python. */
+    /** Exporta el grafo compartido en el mismo JSON que usa el editor de Python. */
     public String exportar(String cual) {
         return aJson(getGrafo(cual));
     }

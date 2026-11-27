@@ -12,7 +12,11 @@
     <div class="encabezado-inner">
         <h1>Ciencias de la Computación II</h1>
 
-        <nav class="nav-superior" id="navSuperior" aria-label="Navegación principal">
+        <nav class="nav-superior" id="navSuperior" aria-label="Navegación principal" hidden>
+            <button class="nav-item" id="navBtnVolver">
+                <span class="nav-icono">←</span>
+                <span class="nav-texto">Volver</span>
+            </button>
             <button class="nav-item" id="navBtnInicio">
                 <span class="nav-icono">⌂</span>
                 <span class="nav-texto">Inicio</span>
@@ -60,7 +64,7 @@
     <section class="vista-menu vista" id="vista-inicio">
         <div class="grid-principal">
             <button class="boton-grande" id="btnVerAlgoritmos">Algoritmos de búsqueda</button>
-            <button class="boton-grande mudo" id="btnVerGrafos">Grafos</button>
+            <button class="boton-grande" id="btnVerGrafos">Grafos</button>
         </div>
     </section>
 
@@ -72,7 +76,6 @@
             <button class="boton-grande" id="btnVerExternas">Búsquedas externas</button>
             <button class="boton-grande" id="btnVerIndices">Índices</button>
         </div>
-        <button class="btn-volver" data-volver="vista-inicio">← Volver</button>
     </section>
 
     <!-- ============ VISTA: BÚSQUEDAS INTERNAS ============ -->
@@ -85,7 +88,6 @@
             <button class="boton-grande" id="btnVerResiduos">Búsquedas por residuos</button>
             <button class="boton-grande" id="btnVerHuffman">Árbol de Huffman</button>
         </div>
-        <button class="btn-volver" data-volver="vista-algoritmos">← Volver</button>
     </section>
 
     <!-- ============ VISTA: BÚSQUEDAS POR RESIDUOS ============ -->
@@ -96,7 +98,6 @@
             <button class="boton-grande" id="btnVerResiduosLetras">Búsqueda por residuos (letras)</button>
             <button class="boton-grande" id="btnVerResiduosMultiples">Árbol de búsqueda por residuos múltiples</button>
         </div>
-        <button class="btn-volver" data-volver="vista-internas">← Volver</button>
     </section>
 
     <!-- ============ VISTA: MÉTODO CONFIGURADO (HOJA) ============ -->
@@ -189,7 +190,6 @@
             </div>
         </div>
 
-        <button class="btn-volver" id="btnVolverMetodo">← Volver</button>
     </section>
 
     <!-- ============ VISTA: BÚSQUEDAS EXTERNAS (CUBETAS) ============ -->
@@ -201,7 +201,6 @@
             <button class="boton-grande" id="btnVerDinaTransformacion">
                 Transformación de claves</button>
         </div>
-        <button class="btn-volver" data-volver="vista-algoritmos">← Volver</button>
     </section>
 
     <!-- ============ VISTA: ÍNDICES ============ -->
@@ -212,7 +211,6 @@
             <button class="boton-grande" id="btnVerIndicesSecundarios">Índices secundarios</button>
             <button class="boton-grande" id="btnVerIndicesMultinivel">Índices multinivel</button>
         </div>
-        <button class="btn-volver" data-volver="vista-algoritmos">← Volver</button>
     </section>
 
     <!-- ============ VISTA: MÉTODO EXTERNO CONFIGURADO (HOJA) ============ -->
@@ -313,7 +311,6 @@
             </div>
         </div>
 
-        <button class="btn-volver" data-volver="vista-externas">← Volver</button>
     </section>
 
     <!-- ============ VISTA: ÁRBOL DIGITAL DE LETRAS (HOJA) ============ -->
@@ -375,7 +372,6 @@
             </div>
         </div>
 
-        <button class="btn-volver" data-volver="vista-residuos">← Volver</button>
     </section>
 
     <!-- ============ VISTA: BÚSQUEDA POR RESIDUOS DE LETRAS (HOJA) ============ -->
@@ -440,7 +436,6 @@
             </div>
         </div>
 
-        <button class="btn-volver" data-volver="vista-residuos">← Volver</button>
     </section>
 
     <!-- ============ VISTA: BÚSQUEDA POR RESIDUOS MÚLTIPLES (HOJA) ============ -->
@@ -506,7 +501,6 @@
             </div>
         </div>
 
-        <button class="btn-volver" data-volver="vista-residuos">← Volver</button>
     </section>
 
     <!-- ============ VISTA: ÁRBOL DE HUFFMAN (HOJA) ============ -->
@@ -582,7 +576,6 @@
             </div>
         </div>
 
-        <button class="btn-volver" data-volver="vista-internas">← Volver</button>
     </section>
     <!-- ============ VISTA: ÍNDICES SOBRE ARCHIVO INDEXADO (HOJA) ============ -->
     <section class="tarjeta vista" id="vista-indicesmetodo" hidden>
@@ -683,7 +676,6 @@
             </div>
         </div>
 
-        <button class="btn-volver" data-volver="vista-indices">← Volver</button>
     </section>
     <!-- ============ VISTA: MENÚ DE GRAFOS (BOTONES CENTRADOS) ============ -->
     <section class="vista-menu vista" id="vista-grafos-menu" hidden>
@@ -699,308 +691,294 @@
             <button class="boton-grande" data-grafocategoria="dominantes">Dominantes</button>
             <button class="boton-grande" data-grafocategoria="pareamiento">Pareamiento</button>
         </div>
-        <button class="btn-volver" data-volver="vista-inicio">← Volver</button>
+    </section>
+
+    <!-- ============ VISTA: ALGORITMOS DE GRAFOS (3 BOTONES) ============ -->
+    <section class="vista-menu vista" id="vista-grafos-algoritmos" hidden>
+        <h2>Algoritmos</h2>
+        <div class="grid-principal" role="group" aria-label="Algoritmos de rutas">
+            <button class="boton-grande" data-grafaalgoritmo="dijkstra">Dijkstra</button>
+            <button class="boton-grande" data-grafaalgoritmo="bellman">Bellman-Ford</button>
+            <button class="boton-grande" data-grafaalgoritmo="floyd">Floyd-Warshall</button>
+        </div>
     </section>
 
     <!-- ============ VISTA: GRAFOS (MISMA VISTA, AHORA FUNCIONAL) ============ -->
     <section class="tarjeta vista" id="vista-grafos" hidden>
-        <h2>Grafos</h2>
-        <p class="ayuda">
-            Editor y algoritmos de teoría de grafos. Cada área conserva su propio
-            lienzo: use el selector de área para trabajar sobre el grafo
-            compartido, el auxiliar o el lienzo propio de cada algoritmo. El
-            resultado se dibuja en el panel inferior y sus pasos se listan a la
-            derecha.
-        </p>
-
-        <div class="fila grafo-selectores">
-            <label>
-                Área de trabajo
-                <select id="grafoArea">
-                    <option value="principal">Grafo compartido</option>
-                    <option value="auxiliar">Grafo auxiliar</option>
-                    <option value="algoritmos">Algoritmos de rutas</option>
-                    <option value="arbol1">Árbol / bosque</option>
-                    <option value="arbol2">Árbol secundario</option>
-                    <option value="centro">Centro del árbol</option>
-                    <option value="dist1">Distancia T1</option>
-                    <option value="dist2">Distancia T2</option>
-                </select>
-            </label>
+        <div class="grafo-encabezado">
+            <h2 id="grafoTituloVista" class="grafo-titulo">Grafos</h2>
+            <button id="grafoBtnReiniciar" class="peligro">Reiniciar grafo</button>
         </div>
 
-        <div class="fila grafo-acciones">
-            <button id="grafoBtnGenerar">Generar vértices</button>
-            <button id="grafoBtnVertice">Agregar vértice</button>
-            <button id="grafoBtnArista">Agregar arista</button>
-            <button id="grafoBtnRenombrar">Renombrar seleccionado</button>
-            <button id="grafoBtnEliminar" class="peligro">Eliminar seleccionado</button>
-            <button id="grafoBtnLimpiar" class="peligro">Limpiar área</button>
-        </div>
-
-        <div class="fila grafo-archivos">
-            <label>
-                Cantidad / nombre
-                <input type="text" id="grafoCantidad" value="5" maxlength="20"
-                    autocomplete="off" placeholder="ej: 5 o V9">
-            </label>
-            <label>
-                Origen
-                <input type="text" id="grafoOrigen" maxlength="30"
-                    autocomplete="off" placeholder="V0">
-            </label>
-            <label>
-                Destino
-                <input type="text" id="grafoDestino" maxlength="30"
-                    autocomplete="off" placeholder="V1">
-            </label>
-            <label>
-                Nombre de arista
-                <input type="text" id="grafoNombreArista" maxlength="30"
-                    autocomplete="off" placeholder="e0">
-            </label>
-            <label>
-                Peso
-                <input type="number" id="grafoPeso" step="0.1" value="1">
-            </label>
+        <div class="grafo-toolbar">
+            <div class="fila grafo-acciones">
+                <button id="grafoBtnGenerar">Generar vértices</button>
+                <button id="grafoBtnVertice">Agregar vértice</button>
+                <button id="grafoBtnArista">Agregar arista</button>
+                <button id="grafoBtnRenombrar">Renombrar seleccionado</button>
+                <button id="grafoBtnEliminar" class="peligro">Eliminar seleccionado</button>
+                <button id="grafoBtnLimpiar" class="peligro">Limpiar grafo</button>
+            </div>
+            <div class="fila grafo-archivos">
+                <label>
+                    Nombre de los vértices
+                    <select id="grafoTipoNombre">
+                        <option value="numeros">Números (1, 2, 3...)</option>
+                        <option value="letras">Letras (A, B, C...)</option>
+                    </select>
+                </label>
+                <label>
+                    Cantidad
+                    <input type="number" id="grafoCantidad" value="5" min="1" max="50">
+                </label>
+                <label>
+                    Origen
+                    <input type="text" id="grafoOrigen" maxlength="30"
+                        autocomplete="off" placeholder="1">
+                </label>
+                <label>
+                    Destino
+                    <input type="text" id="grafoDestino" maxlength="30"
+                        autocomplete="off" placeholder="2">
+                </label>
+                <label>
+                    Peso
+                    <input type="number" id="grafoPeso" step="0.1" value="1">
+                </label>
+            </div>
         </div>
 
         <div id="grafoMensaje" class="aviso"></div>
 
-        <div id="grafoPanelEditor" class="grafo-panel">
-            <div class="fila">
-                <button id="grafoBtnCopiar">Copiar área a la seleccionada como destino</button>
-                <label>
-                    Copiar a
-                    <select id="grafoCopiarDestino">
-                        <option value="principal">Grafo compartido</option>
-                        <option value="auxiliar">Grafo auxiliar</option>
-                        <option value="algoritmos">Algoritmos de rutas</option>
-                        <option value="arbol1">Árbol / bosque</option>
-                        <option value="arbol2">Árbol secundario</option>
-                        <option value="centro">Centro del árbol</option>
-                        <option value="dist1">Distancia T1</option>
-                        <option value="dist2">Distancia T2</option>
-                    </select>
-                </label>
-                <label>
-                    <input type="checkbox" id="grafoDirigido"> Grafo dirigido
-                </label>
-                <button id="grafoBtnDirigido">Aplicar dirección</button>
+        <div class="grafo-controles">
+            <div class="grafo-col-izq">
+                <div id="grafoPanelEditor" class="grafo-panel">
+                    <h4 class="grafo-panel-titulo">Archivo</h4>
+                    <div class="fila">
+                        <button id="grafoBtnGuardar">Guardar JSON</button>
+                        <button id="grafoBtnCargar">Cargar JSON</button>
+                        <input type="file" id="grafoArchivo" accept=".json,application/json" hidden>
+                    </div>
+                </div>
+
+                <div id="grafoPanelNombres" class="grafo-panel">
+                    <h4 class="grafo-panel-titulo">Nombres</h4>
+                    <div class="fila">
+                        <label>
+                            Nombre del vértice (opcional)
+                            <input type="text" id="grafoNombreVertice" maxlength="30"
+                                autocomplete="off" placeholder="Automático">
+                        </label>
+                        <label>
+                            Nombre de la arista (opcional)
+                            <input type="text" id="grafoNombreArista" maxlength="30"
+                                autocomplete="off" placeholder="Automático">
+                        </label>
+                    </div>
+                </div>
             </div>
-            <div class="fila">
-                <button id="grafoBtnGuardar">Guardar JSON</button>
-                <button id="grafoBtnCargar">Cargar JSON</button>
-                <input type="file" id="grafoArchivo" accept=".json,application/json" hidden>
-                <button id="grafoBtnCirculo">Disponer en círculo</button>
-                <button id="grafoBtnMalla">Disponer en malla</button>
+
+            <div class="grafo-col-der">
+            <div id="grafoPanelDisposicion" class="grafo-panel">
+                <h4 class="grafo-panel-titulo">Disposición y dirección</h4>
+                <div class="fila">
+                    <label class="check">
+                        <input type="checkbox" id="grafoDirigido"> Grafo dirigido
+                    </label>
+                    <button id="grafoBtnDirigido">Aplicar dirección</button>
+                    <button id="grafoBtnCirculo">Disponer en círculo</button>
+                    <button id="grafoBtnMalla">Disponer en malla</button>
+                </div>
             </div>
-            <p class="ayuda">
-                Doble clic sobre un vértice lo renombra. Ctrl+clic sobre dos
-                vértices crea una arista con el peso indicado. Arrastre un
-                vértice para reubicarlo.
-            </p>
+
+            <div id="grafoPanelAlgoritmos" class="grafo-panel" hidden>
+                <div class="fila">
+                    <label id="grafoCampoAlgoritmo" hidden>
+                        Algoritmo
+                        <select id="grafoAlgoritmo">
+                            <option value="dijkstra">Dijkstra</option>
+                            <option value="bellman">Bellman-Ford</option>
+                            <option value="floyd">Floyd-Warshall</option>
+                        </select>
+                    </label>
+                    <label>
+                        Vértice origen
+                        <input type="text" id="grafoAlgoritmoOrigen" maxlength="30"
+                            autocomplete="off" placeholder="V0">
+                    </label>
+                    <label>
+                        Vértice destino (opcional)
+                        <input type="text" id="grafoAlgoritmoDestino" maxlength="30"
+                            autocomplete="off" placeholder="V3">
+                    </label>
+                    <label id="grafoCampoK">
+                        Intermedio k (Floyd)
+                        <input type="number" id="grafoK" min="0" value="0">
+                    </label>
+                    <button id="grafoBtnAlgoritmo" class="principal">Calcular</button>
+                </div>
+            </div>
+
+            <div id="grafoPanelArboles" class="grafo-panel" hidden>
+                <div class="fila">
+                    <label>
+                        Operación de árbol
+                        <select id="grafoArbol">
+                            <option value="expansionMin">Expansión mínima (Kruskal)</option>
+                            <option value="expansionMax">Expansión máxima (Kruskal)</option>
+                            <option value="centro">Centro, radio y diámetro</option>
+                            <option value="distancia">Distancia entre árboles T1/T2</option>
+                        </select>
+                    </label>
+                    <button id="grafoBtnArbol" class="principal">Calcular</button>
+                </div>
+            </div>
+
+            <div id="grafoPanelConceptos" class="grafo-panel" hidden>
+                <div class="fila">
+                    <button id="grafoBtnConceptos" class="principal">⚡ Calcular centro del árbol</button>
+                </div>
+            </div>
+
+            <div id="grafoPanelOperaciones" class="grafo-panel" hidden>
+                <div class="fila">
+                    <label>
+                        Operación
+                        <select id="grafoOperacion">
+                            <optgroup label="Un grafo">
+                                <option value="fusion">Fusión de vértices</option>
+                                <option value="eliminarVertice">Eliminación de vértice</option>
+                                <option value="contraccion">Contracción de arista</option>
+                                <option value="adicion">Adición de arista</option>
+                                <option value="eliminarArista">Eliminación de arista</option>
+                                <option value="complemento">Complemento</option>
+                            </optgroup>
+                            <optgroup label="Dos grafos">
+                                <option value="union">Unión</option>
+                                <option value="interseccion">Intersección</option>
+                                <option value="sumaAnillos">Suma anillo</option>
+                                <option value="suma">Suma / Join</option>
+                                <option value="cartesiano">Producto cartesiano</option>
+                                <option value="tensor">Producto tensorial</option>
+                                <option value="composicion">Composición</option>
+                            </optgroup>
+                        </select>
+                    </label>
+                    <button id="grafoBtnOperacion" class="principal">Ejecutar operación</button>
+                </div>
+            </div>
+
+            <div id="grafoPanelMatrices" class="grafo-panel" hidden>
+                <div class="fila">
+                    <label>
+                        Tipo de matriz
+                        <select id="grafoMatriz">
+                            <option value="0">Matriz de Vértices (Adyacencia)</option>
+                            <option value="1">Matriz de Incidencia (Vértices x Aristas)</option>
+                            <option value="2">Matriz de Aristas (Aristas x Aristas)</option>
+                            <option value="3">Matriz de Circuitos</option>
+                            <option value="4">Matriz de Circuitos Fundamentales</option>
+                            <option value="5">Matriz de Conjuntos de Corte</option>
+                            <option value="6">Matriz de Conjuntos de Corte Fundamentales</option>
+                        </select>
+                    </label>
+                    <button id="grafoBtnMatriz" class="principal">Generar matriz</button>
+                </div>
+            </div>
+
+            <div id="grafoPanelColoreado" class="grafo-panel" hidden>
+                <div class="fila">
+                    <label>
+                        Modo
+                        <select id="grafoColoreado">
+                            <option value="coloreadoVertices">Coloreado de vértices</option>
+                            <option value="coloreadoAristas">Coloreado de aristas</option>
+                        </select>
+                    </label>
+                    <button id="grafoBtnColoreado" class="principal">⚡ Resolver</button>
+                    <label>
+                        Color manual
+                        <select id="grafoColor">
+                            <option value="0">Rojo</option>
+                            <option value="1">Azul acero</option>
+                            <option value="2">Amarillo</option>
+                            <option value="3">Morado</option>
+                            <option value="4">Verde bosque</option>
+                            <option value="5">Naranja</option>
+                            <option value="6">Azul eléctrico</option>
+                            <option value="7">Rosa fucsia</option>
+                            <option value="8">Verde menta</option>
+                            <option value="9">Celeste claro</option>
+                        </select>
+                    </label>
+                    <button id="grafoBtnColorManual">Aplicar a selección</button>
+                </div>
+            </div>
+
+            <div id="grafoPanelIndependientes" class="grafo-panel" hidden>
+                <div class="fila">
+                    <label>
+                        Modo
+                        <select id="grafoIndependientes">
+                            <option value="independenciaVertices">Independencia de vértices</option>
+                            <option value="independenciaAristas">Independencia de aristas (Matching)</option>
+                        </select>
+                    </label>
+                    <button id="grafoBtnIndependientes" class="principal">⚡ Resolver</button>
+                </div>
+            </div>
+
+            <div id="grafoPanelDominantes" class="grafo-panel" hidden>
+                <div class="fila">
+                    <button id="grafoBtnDominantes" class="principal">⚡ Generar resultado</button>
+                </div>
+            </div>
+
+            <div id="grafoPanelPareamiento" class="grafo-panel" hidden>
+                <div class="fila">
+                    <button id="grafoBtnPareamiento" class="principal">⚡ Resolver pareamiento</button>
+                </div>
+            </div>
+            </div>
         </div>
 
-        <div id="grafoPanelAlgoritmos" class="grafo-panel" hidden>
-            <div class="fila">
-                <label>
-                    Algoritmo
-                    <select id="grafoAlgoritmo">
-                        <option value="dijkstra">Dijkstra</option>
-                        <option value="bellman">Bellman-Ford</option>
-                        <option value="floyd">Floyd-Warshall</option>
-                    </select>
-                </label>
-                <label>
-                    Vértice origen
-                    <input type="text" id="grafoAlgoritmoOrigen" maxlength="30"
-                        autocomplete="off" placeholder="V0">
-                </label>
-                <label>
-                    Vértice destino (opcional)
-                    <input type="text" id="grafoAlgoritmoDestino" maxlength="30"
-                        autocomplete="off" placeholder="V3">
-                </label>
-                <label>
-                    Intermedio k (Floyd)
-                    <input type="number" id="grafoK" min="0" value="0">
-                </label>
-                <button id="grafoBtnAlgoritmo" class="principal">Calcular</button>
-            </div>
-        </div>
-
-        <div id="grafoPanelArboles" class="grafo-panel" hidden>
-            <div class="fila">
-                <label>
-                    Operación de árbol
-                    <select id="grafoArbol">
-                        <option value="expansionMin">Expansión mínima (Kruskal)</option>
-                        <option value="expansionMax">Expansión máxima (Kruskal)</option>
-                        <option value="centro">Centro, radio y diámetro</option>
-                        <option value="distancia">Distancia entre árboles T1/T2</option>
-                    </select>
-                </label>
-                <button id="grafoBtnArbol" class="principal">Calcular</button>
-            </div>
-        </div>
-
-        <div id="grafoPanelConceptos" class="grafo-panel" hidden>
-            <div class="fila">
-                <button id="grafoBtnConceptos" class="principal">⚡ Calcular centro del árbol</button>
-            </div>
-            <p class="ayuda">
-                Métricas estructurales: distancias, excentricidades, radio,
-                diámetro y centro. Utiliza el lienzo “Centro del árbol”.
-            </p>
-        </div>
-
-        <div id="grafoPanelOperaciones" class="grafo-panel" hidden>
-            <div class="fila">
-                <label>
-                    Operación
-                    <select id="grafoOperacion">
-                        <optgroup label="Un grafo">
-                            <option value="fusion">Fusión de vértices</option>
-                            <option value="eliminarVertice">Eliminación de vértice</option>
-                            <option value="contraccion">Contracción de arista</option>
-                            <option value="adicion">Adición de arista</option>
-                            <option value="eliminarArista">Eliminación de arista</option>
-                            <option value="complemento">Complemento</option>
-                        </optgroup>
-                        <optgroup label="Dos grafos">
-                            <option value="union">Unión</option>
-                            <option value="interseccion">Intersección</option>
-                            <option value="sumaAnillos">Suma anillo</option>
-                            <option value="suma">Suma / Join</option>
-                            <option value="cartesiano">Producto cartesiano</option>
-                            <option value="tensor">Producto tensorial</option>
-                            <option value="composicion">Composición</option>
-                        </optgroup>
-                    </select>
-                </label>
-                <button id="grafoBtnOperacion" class="principal">Ejecutar operación</button>
-            </div>
-            <p class="ayuda">
-                Las operaciones unitarias usan el grafo compartido; las de dos
-                grafos usan además el grafo auxiliar. El resultado se muestra en
-                un lienzo separado sin modificar las entradas.
-            </p>
-        </div>
-
-        <div id="grafoPanelMatrices" class="grafo-panel" hidden>
-            <div class="fila">
-                <label>
-                    Tipo de matriz
-                    <select id="grafoMatriz">
-                        <option value="0">Matriz de Vértices (Adyacencia)</option>
-                        <option value="1">Matriz de Incidencia (Vértices x Aristas)</option>
-                        <option value="2">Matriz de Aristas (Aristas x Aristas)</option>
-                        <option value="3">Matriz de Circuitos</option>
-                        <option value="4">Matriz de Circuitos Fundamentales</option>
-                        <option value="5">Matriz de Conjuntos de Corte</option>
-                        <option value="6">Matriz de Conjuntos de Corte Fundamentales</option>
-                    </select>
-                </label>
-                <button id="grafoBtnMatriz" class="principal">Generar matriz</button>
-            </div>
-        </div>
-
-        <div id="grafoPanelColoreado" class="grafo-panel" hidden>
-            <div class="fila">
-                <label>
-                    Modo
-                    <select id="grafoColoreado">
-                        <option value="coloreadoVertices">Coloreado de vértices</option>
-                        <option value="coloreadoAristas">Coloreado de aristas</option>
-                    </select>
-                </label>
-                <button id="grafoBtnColoreado" class="principal">⚡ Resolver</button>
-                <label>
-                    Color manual
-                    <select id="grafoColor">
-                        <option value="0">Rojo</option>
-                        <option value="1">Azul acero</option>
-                        <option value="2">Amarillo</option>
-                        <option value="3">Morado</option>
-                        <option value="4">Verde bosque</option>
-                        <option value="5">Naranja</option>
-                        <option value="6">Azul eléctrico</option>
-                        <option value="7">Rosa fucsia</option>
-                        <option value="8">Verde menta</option>
-                        <option value="9">Celeste claro</option>
-                    </select>
-                </label>
-                <button id="grafoBtnColorManual">Aplicar a selección</button>
-            </div>
-        </div>
-
-        <div id="grafoPanelIndependientes" class="grafo-panel" hidden>
-            <div class="fila">
-                <label>
-                    Modo
-                    <select id="grafoIndependientes">
-                        <option value="independenciaVertices">Independencia de vértices</option>
-                        <option value="independenciaAristas">Independencia de aristas (Matching)</option>
-                    </select>
-                </label>
-                <button id="grafoBtnIndependientes" class="principal">⚡ Resolver</button>
-            </div>
-        </div>
-
-        <div id="grafoPanelDominantes" class="grafo-panel" hidden>
-            <div class="fila">
-                <button id="grafoBtnDominantes" class="principal">⚡ Generar resultado</button>
-            </div>
-        </div>
-
-        <div id="grafoPanelPareamiento" class="grafo-panel" hidden>
-            <div class="fila">
-                <button id="grafoBtnPareamiento" class="principal">⚡ Resolver pareamiento</button>
-            </div>
-        </div>
-
-        <div class="arbol-cabecera">
-            <div class="arbol-panel">
-                <h3 id="grafoTituloLienzo">Lienzo del grafo</h3>
+        <section class="grafo-area-trabajo">
+            <div class="grafo-area-cabecera">
+                <h3 id="grafoTituloLienzo">Grafo compartido</h3>
                 <div class="arbol-controles">
                     <button id="grafoZoomMenos" class="gris zoom-boton" title="Alejar">−</button>
                     <span id="grafoZoomEtiqueta" class="zoom-etiqueta">Encajar</span>
                     <button id="grafoZoomMas" class="gris zoom-boton" title="Acercar">+</button>
                     <button id="grafoZoomEncajar">Encajar</button>
                 </div>
-                <div class="piloto piloto-arbol">
-                    <div class="arbol-marco" id="grafoMarco">
-                        <div id="grafoVisual" class="arbol-contenido"></div>
-                    </div>
-                </div>
-                <div class="arbol-leyenda">
-                    <span class="leyenda-item"><i class="leyenda-huff hoja"></i>Vértice</span>
-                    <span class="leyenda-item"><i class="grafo-muestra-linea"></i>Arista</span>
-                    <span class="leyenda-item"><i class="grafo-muestra-resaltada"></i>Resaltado por el algoritmo</span>
+            </div>
+            <div class="piloto piloto-arbol">
+                <div class="arbol-marco" id="grafoMarco">
+                    <div id="grafoVisual" class="arbol-contenido"></div>
                 </div>
             </div>
-            <div class="arbol-panel columna-proceso">
+            <div class="grafo-leyenda">
+                <span class="leyenda-item"><i class="leyenda-huff hoja"></i>Vértice</span>
+                <span class="leyenda-item"><i class="grafo-muestra-linea"></i>Arista</span>
+                <span class="leyenda-item"><i class="grafo-muestra-resaltada"></i>Resaltado por el algoritmo</span>
+            </div>
+        </section>
+
+        <section class="grafo-resultado-panel">
+            <div class="grafo-resultado-cabecera">
                 <h3>Resultado y proceso</h3>
-                <div id="grafoResultado" class="aviso">Seleccione una operación.</div>
-                <div id="grafoListaPasos" class="lista-pasos"></div>
             </div>
-        </div>
+            <div id="grafoResultado" class="aviso">Seleccione una operación.</div>
+            <div id="grafoListaPasos" class="lista-pasos"></div>
+        </section>
 
         <div id="grafoMatrices" class="grafo-matrices"></div>
-
-        <div class="fila estructura-fila">
-            <button id="grafoBtnReiniciar" class="peligro">Reiniciar todos los lienzos</button>
-        </div>
-
-        <button class="btn-volver" data-volver="vista-grafos-menu">← Volver</button>
     </section>
 
     <!-- ============ VISTA: PLACEHOLDER (SIN FUNCIONALIDAD) ============ -->
     <section class="tarjeta vista" id="vista-placeholder" hidden>
         <h2 id="tituloPlaceholder"></h2>
         <div class="aviso" id="mensajePlaceholder"></div>
-        <button class="btn-volver" id="btnVolverPlaceholder">← Volver</button>
     </section>
 
 </main>
