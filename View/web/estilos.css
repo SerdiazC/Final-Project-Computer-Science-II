@@ -1953,6 +1953,11 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     display: none;
 }
 
+/* El atributo hidden debe prevalecer sobre .fila label { display: flex }. */
+.fila label[hidden] {
+    display: none;
+}
+
 .grafo-matrices {
     margin-top: 14px;
 }

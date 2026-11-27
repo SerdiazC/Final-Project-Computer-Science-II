@@ -5099,6 +5099,8 @@ document.getElementById('grafoBtnMalla').addEventListener('click', () => {
 
 function grafoActualizarCamposAlgoritmo() {
     const algoritmo = document.getElementById('grafoAlgoritmo').value;
+    // El algoritmo ya viene elegido desde los botones del menú.
+    document.getElementById('grafoCampoAlgoritmo').hidden = true;
     document.getElementById('grafoCampoK').hidden = algoritmo !== 'floyd';
 }
 
