@@ -4412,14 +4412,12 @@ async function grafoAbrirAlgoritmo(algoritmo) {
         ['Grafos', 'Algoritmos', etiquetas[algoritmo] || algoritmo]);
     grafoActualizarCamposAlgoritmo();
     await grafoCargarEstado();
-    const conOrigen = algoritmo === 'floyd'
-        || document.getElementById('grafoAlgoritmoOrigen').value.trim();
-    if (grafoActual().v.length && conOrigen) {
-        grafoEjecutarAlgoritmo();
-    } else {
-        grafoMensaje((etiquetas[algoritmo] || algoritmo)
-            + ' seleccionado. Prepare el grafo y presione Calcular.', false);
-    }
+    // El grafo se conserva, pero el resultado anterior se limpia:
+    // ningún algoritmo se ejecuta hasta que el usuario presione Calcular.
+    grafoDatos.resultado = null;
+    grafoPintar();
+    grafoMensaje((etiquetas[algoritmo] || algoritmo)
+        + ' seleccionado. Presione Calcular para ver el resultado.', false);
 }
 
 /** @return grafo del área actualmente seleccionada. */
