@@ -46,8 +46,7 @@ public final class AlgoritmosRutas {
         int[] contador = {0};
         ResultadoGrafo resultado = new ResultadoGrafo("texto",
                 "Dijkstra desde " + origen,
-                "Se calculó la ruta más corta desde " + origen
-                + " a cada vértice. La distancia es la suma de pesos de la ruta.");
+                "Se calculó la ruta más corta desde " + origen + " a cada vértice.");
         resultado.paso(new PasoGrafo(++contador[0],
                 "Partimos de " + origen + ": su distancia es 0 porque ya estamos allí. "
                 + "Los demás vértices comienzan sin ruta, hasta que se encuentre un camino."));
@@ -109,8 +108,7 @@ public final class AlgoritmosRutas {
 
         resultado.paso(new PasoGrafo(++contador[0],
                 resumenRutas(nombres, distancias, caminos, origen)));
-        for (String linea : lineasExplicativas(nombres, distancias, caminos,
-                origen)) {
+        for (String linea : lineasRutas(nombres, distancias, caminos, origen)) {
             resultado.linea(linea);
         }
         for (String nombre : nombres) {
@@ -158,29 +156,23 @@ public final class AlgoritmosRutas {
                         + " (ruta " + UtilGrafos.unir(caminos.get(nombre), " → ") + ")");
             }
         }
-        return "Resultado final: desde " + origen + ", " + UtilGrafos.unir(partes, "; ")
-                + ". La distancia es la suma de los pesos de la ruta más corta.";
+        return "Resultado final: desde " + origen + ", " + UtilGrafos.unir(partes, "; ") + ".";
     }
 
-    /** Explica en texto sencillo qué significa cada distancia calculada. */
-    private static List<String> lineasExplicativas(String[] nombres,
+    /** Lista breve con la distancia y la ruta a cada vértice. */
+    private static List<String> lineasRutas(String[] nombres,
             Map<String, Double> distancias,
             Map<String, List<String>> caminos, String origen) {
         List<String> lineas = new ArrayList<>();
-        lineas.add("Cómo leer este resultado:");
-        lineas.add("- La distancia es la menor suma de pesos de las aristas desde "
-                + origen + " hasta ese vértice.");
-        lineas.add("- La ruta es la secuencia de vértices que se recorre para lograrla.");
-        lineas.add("- Sin ruta significa que no existe ningún camino desde " + origen + ".");
         for (String nombre : nombres) {
             double distancia = distancias.get(nombre);
             if (nombre.equals(origen)) {
-                lineas.add(nombre + ": es el punto de partida; distancia 0, no hace falta recorrer nada.");
+                lineas.add(nombre + ": punto de partida (distancia 0).");
             } else if (Double.isInfinite(distancia)) {
-                lineas.add(nombre + ": sin ruta; es imposible llegar desde " + origen + ".");
+                lineas.add(nombre + ": sin ruta desde " + origen + ".");
             } else {
-                lineas.add(nombre + ": distancia mínima " + UtilGrafos.numero(distancia)
-                        + "; ruta " + UtilGrafos.unir(caminos.get(nombre), " → ") + ".");
+                lineas.add(nombre + ": distancia " + UtilGrafos.numero(distancia)
+                        + ", ruta " + UtilGrafos.unir(caminos.get(nombre), " → ") + ".");
             }
         }
         return lineas;
@@ -267,8 +259,7 @@ public final class AlgoritmosRutas {
         }
         resultado.paso(new PasoGrafo(++contador[0], resumenRutas(nombres,
                 distancias, caminos, origen)));
-        for (String linea : lineasExplicativas(nombres, distancias, caminos,
-                origen)) {
+        for (String linea : lineasRutas(nombres, distancias, caminos, origen)) {
             resultado.linea(linea);
         }
         resultado.linea(cicloNegativo
@@ -291,8 +282,7 @@ public final class AlgoritmosRutas {
         resultado.setMensaje(cicloNegativo
                 ? "Bellman-Ford terminó: hay un circuito con peso negativo, "
                         + "por lo que algunas distancias no son definitivas."
-                : "Se encontró la ruta más corta desde " + origen
-                        + " a cada vértice. La distancia es la suma de pesos de la ruta.");
+                : "Se encontró la ruta más corta desde " + origen + " a cada vértice.");
         return resultado;
     }
 
@@ -378,11 +368,6 @@ public final class AlgoritmosRutas {
                 "Matriz inicial: distancias directas, sin usar otros vértices como intermedios."));
         resultado.matriz(matrizDistancias(nombres, distancias,
                 "Matriz inicial (sin intermediarios)"));
-        resultado.linea("Cómo leer este resultado:");
-        resultado.linea("- Se buscó la ruta más corta entre cada par de vértices.");
-        resultado.linea("- En la matriz, cada fila es el vértice de partida y cada columna el destino.");
-        resultado.linea("- Cada casilla es la menor suma de pesos del camino; 'inf' significa que no hay ruta.");
-        resultado.linea("- La diagonal vale 0 porque ir de un vértice a sí mismo no requiere recorrer aristas.");
         double[][][] instantaneas = new double[n + 1][][];
         instantaneas[0] = UtilGrafos.copiarDouble(distancias);
 
@@ -425,9 +410,7 @@ public final class AlgoritmosRutas {
                     "Matriz final: menor distancia entre cada par"));
         }
         resultado.paso(new PasoGrafo(++contador[0],
-                "Resultado final: se compararon todos los pares y se guardó la ruta "
-                + "más corta de cada uno. En la matriz final, las filas son el origen, "
-                + "las columnas el destino y cada valor es la suma de pesos del camino."));
+                "Resultado final: se guardó la ruta más corta entre cada par de vértices."));
         resultado.linea("Rutas mínimas entre pares:");
         int paresConRuta = 0;
         for (int i = 0; i < n; i++) {
