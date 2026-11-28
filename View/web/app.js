@@ -4578,12 +4578,14 @@ function grafoPintar() {
         grafoDibujar(grafos.auxiliar || { v: [], a: [] }, false,
             grafoOpcionesArea('auxiliar'));
         grafoPintarResultado(grafoDatos.resultado);
+        grafoPintarResultadoGrafo(grafoDatos.resultado);
         return;
     }
     const actual = grafoParaDibujar();
     grafoPintarPaneles(actual.esResultado);
     grafoDibujar(actual.grafo, actual.esResultado);
     grafoPintarResultado(grafoDatos.resultado);
+    grafoPintarResultadoGrafo(null);
 }
 
 /** Dibuja el grafo con SVG para las aristas y nodos absolutos. */
@@ -4936,6 +4938,28 @@ function grafoPintarResultado(resultado) {
         tabla.appendChild(tbody);
         tarjeta.appendChild(tabla);
         matrices.appendChild(tarjeta);
+    });
+}
+
+/** Dibuja el grafo devuelto por una operación de 2 grafos, si lo hay. */
+function grafoPintarResultadoGrafo(resultado) {
+    const caja = document.getElementById('grafoResultadoGrafo');
+    const visual = document.getElementById('grafoVisualResultado');
+    const grafos = resultado && resultado.grafo && resultado.grafo.v;
+    if (!grafoEsDosGrafos() || !resultado || resultado.tipo !== 'grafo'
+            || !grafos || grafos.length === 0) {
+        caja.hidden = true;
+        visual.innerHTML = '';
+        return;
+    }
+    caja.hidden = false;
+    document.getElementById('grafoResultadoGrafoTitulo').textContent =
+        'Grafo resultante: ' + (resultado.titulo || 'operación');
+    grafoDibujar(resultado.grafo, true, {
+        visualId: 'grafoVisualResultado',
+        marcoId: 'grafoMarcoResultado',
+        markerId: 'grafoPuntaResultado',
+        area: 'resultado'
     });
 }
 

@@ -24,6 +24,62 @@ public final class AlgoritmosOperaciones {
         return new ResultadoGrafo("grafo", titulo, mensaje).conGrafo(copia);
     }
 
+    /** Resultado binario con el procedimiento matemático oculto en pasos. */
+    private static ResultadoGrafo resultadoBinario(String titulo, Grafo salida,
+            String mensaje, Grafo g1, Grafo g2, String reglaV, String reglaE) {
+        ResultadoGrafo resultado = resultadoGrafo(titulo, salida, mensaje);
+        int n = resultado.getPasos().size();
+        resultado.paso(new PasoGrafo(++n,
+                "Datos: G1 = (V1, E1) con |V1| = " + g1.numeroVertices()
+                + " y |E1| = " + g1.numeroAristas()
+                + "; G2 = (V2, E2) con |V2| = " + g2.numeroVertices()
+                + " y |E2| = " + g2.numeroAristas() + "."));
+        resultado.paso(new PasoGrafo(++n,
+                "Regla: " + reglaV + "; " + reglaE + "."));
+        resultado.paso(new PasoGrafo(++n,
+                "V resultante = " + lista(salida.nombres(), 12) + "."));
+        resultado.paso(new PasoGrafo(++n,
+                "E resultante = " + listaAristas(salida, 12) + "."));
+        resultado.paso(new PasoGrafo(++n,
+                "Por tanto |V| = " + salida.numeroVertices()
+                + " y |E| = " + salida.numeroAristas() + "."));
+        return resultado;
+    }
+
+    /** Conjunto legible, recortado cuando tiene muchos elementos. */
+    private static String lista(String[] valores, int maximo) {
+        if (valores.length == 0) {
+            return "∅";
+        }
+        List<String> visibles = new ArrayList<>();
+        for (int i = 0; i < Math.min(valores.length, maximo); i++) {
+            visibles.add(valores[i]);
+        }
+        String texto = String.join(", ", visibles);
+        if (valores.length > maximo) {
+            texto += ", … (+" + (valores.length - maximo) + ")";
+        }
+        return "{ " + texto + " }";
+    }
+
+    /** Aristas como pares (origen, destino), recortadas si son muchas. */
+    private static String listaAristas(Grafo grafo, int maximo) {
+        List<String> visibles = new ArrayList<>();
+        for (Arista a : grafo.getAristas()) {
+            visibles.add(a.getNombre() + "(" + a.getOrigen() + ","
+                    + a.getDestino() + ")");
+        }
+        if (visibles.isEmpty()) {
+            return "∅";
+        }
+        String texto = String.join(", ",
+                visibles.subList(0, Math.min(visibles.size(), maximo)));
+        if (visibles.size() > maximo) {
+            texto += ", … (+" + (visibles.size() - maximo) + ")";
+        }
+        return "{ " + texto + " }";
+    }
+
     // ------------------------------------------------------------------
     // OPERACIONES SOBRE UN GRAFO
     // ------------------------------------------------------------------
@@ -167,9 +223,11 @@ public final class AlgoritmosOperaciones {
                         nombreSegundo(g1, a.getDestino()), a.getPeso());
             }
         }
-        return resultadoGrafo("Unión", salida,
+        return resultadoBinario("Unión", salida,
                 "Unión calculada: " + salida.numeroVertices() + " vértices, "
-                + salida.numeroAristas() + " aristas.");
+                + salida.numeroAristas() + " aristas.", g1, g2,
+                "V = V1 ∪ V2",
+                "E = E1 ∪ E2 (sin repetir aristas con la misma clave)");
     }
 
     /** Intersección de vértices comunes y aristas presentes en ambos. */
@@ -192,9 +250,11 @@ public final class AlgoritmosOperaciones {
                         a.getDestino(), a.getPeso());
             }
         }
-        return resultadoGrafo("Intersección", salida,
+        return resultadoBinario("Intersección", salida,
                 "Intersección calculada: " + salida.numeroVertices()
-                + " vértices, " + salida.numeroAristas() + " aristas.");
+                + " vértices, " + salida.numeroAristas() + " aristas.", g1, g2,
+                "V = V1 ∩ V2",
+                "E = E1 ∩ E2 (mismo nombre y mismos extremos)");
     }
 
     /** Suma anillo: aristas exclusivas de uno u otro grafo. */
@@ -223,9 +283,11 @@ public final class AlgoritmosOperaciones {
                         nombreSegundo(g1, a.getDestino()), a.getPeso());
             }
         }
-        return resultadoGrafo("Suma anillo", salida,
+        return resultadoBinario("Suma anillo", salida,
                 "Suma anillo calculada: " + salida.numeroAristas()
-                + " aristas exclusivas.");
+                + " aristas exclusivas.", g1, g2,
+                "V = V1 ∪ V2",
+                "E = (E1 ∪ E2) − (E1 ∩ E2), diferencia simétrica");
     }
 
     /** Suma / join: conecta todos los vértices de G1 con todos los de G2. */
@@ -238,9 +300,11 @@ public final class AlgoritmosOperaciones {
                         nombreSegundo(g1, b), 1);
             }
         }
-        return resultadoGrafo("Suma / Join", salida,
+        return resultadoBinario("Suma / Join", salida,
                 "Suma/join calculada: " + salida.numeroAristas()
-                + " aristas nuevas entre ambos grafos.");
+                + " aristas nuevas entre ambos grafos.", g1, g2,
+                "V = V1 ∪ V2 (los vértices de G2 se distingen si se repiten)",
+                "E = { (u, v) | u ∈ V1 y v ∈ V2 }");
     }
 
     /** Producto cartesiano, tensorial o por composición. */
@@ -287,9 +351,20 @@ public final class AlgoritmosOperaciones {
                 }
             }
         }
-        return resultadoGrafo("Producto " + tipo, salida,
+        String reglaE;
+        if ("cartesiano".equals(tipo)) {
+            reglaE = "E = { ((u,v),(u',v')) | (v = v' y uu' ∈ E1) "
+                    + "o (u = u' y vv' ∈ E2) }";
+        } else if ("tensor".equals(tipo)) {
+            reglaE = "E = { ((u,v),(u',v')) | uu' ∈ E1 y vv' ∈ E2 }";
+        } else {
+            reglaE = "E = { ((u,v),(u',v')) | (u = u' y vv' ∈ E2) "
+                    + "o (v = v' y uu' ∈ E1) o (uu' ∈ E1 y vv' ∈ E2) }";
+        }
+        return resultadoBinario("Producto " + tipo, salida,
                 "Producto " + tipo + " calculado: " + salida.numeroVertices()
-                + " vértices y " + salida.numeroAristas() + " aristas.");
+                + " vértices y " + salida.numeroAristas() + " aristas.", g1, g2,
+                "V = V1 × V2 (cada par (u,v) es un vértice)", reglaE);
     }
 
     /** Complemento: todas las aristas que faltan entre pares de vértices. */

@@ -2404,6 +2404,29 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     display: none;
 }
 
+/* Grafo generado por una operación de 2 grafos; sólo se usa en ese modo. */
+#vista-grafos .grafo-resultado-grafico {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--borde);
+}
+
+#vista-grafos .grafo-resultado-grafico[hidden] {
+    display: none;
+}
+
+#vista-grafos .grafo-resultado-grafico h4 {
+    margin: 0 0 8px;
+    font-size: 0.92rem;
+    color: var(--texto);
+}
+
+#vista-grafos .grafo-resultado-grafico .arbol-marco {
+    width: 100%;
+    height: min(46vh, 430px);
+    min-height: 260px;
+}
+
 @media (max-width: 860px) {
     #vista-grafos .grafo-encabezado {
         flex-wrap: wrap;
