@@ -22,6 +22,8 @@ public final class AlgoritmosColoreado {
     };
 
     private static final int LIMITE_POLINOMIO = 18;
+    private static final int LIMITE_PASOS_POLINOMIO = 12;
+    private static final int PROFUNDIDAD_PASOS_POLINOMIO = 3;
 
     private AlgoritmosColoreado() {
     }
@@ -29,8 +31,11 @@ public final class AlgoritmosColoreado {
     /** Colorea vértices con el menor número de colores posible. */
     public static ResultadoGrafo vertices(Grafo grafo) {
         if (grafo.numeroVertices() == 0) {
-            return ResultadoGrafo.informacion("Coloreado de vértices",
+            ResultadoGrafo vacio = ResultadoGrafo.informacion("Coloreado de vértices",
                     "El grafo no contiene vértices.");
+            vacio.paso(new PasoGrafo(1,
+                    "V = ∅: no hay vértices que colorear y P(G,k) = 1 por convención."));
+            return vacio;
         }
         String[] nombres = grafo.nombres();
         boolean[][] ady = adyacencia(grafo);
@@ -49,6 +54,15 @@ public final class AlgoritmosColoreado {
         ResultadoGrafo resultado = new ResultadoGrafo("texto",
                 "Coloreado de vértices",
                 "Número Cromático χ(G): " + cromático);
+        int paso = 0;
+        resultado.paso(new PasoGrafo(++paso,
+                "Un coloreado propio asigna colores distintos a vértices adyacentes. "
+                + "χ(G) es el mínimo número de colores y P(G,k) cuenta cuántos "
+                + "coloreados propios existen usando a lo sumo k colores."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Se prueba k = 1, 2, … con backtracking. El primer k que permite "
+                + "colorear todo el grafo es k = " + cromático
+                + ", por lo que χ(G) = " + cromático + "."));
         resultado.linea("Número Cromático χ(G): " + cromático);
         for (int i = 0; i < nombres.length; i++) {
             resultado.color(nombres[i], colores[i]);
@@ -61,10 +75,48 @@ public final class AlgoritmosColoreado {
             resultado.linea("Polinomio Cromático P(G, k): "
                     + "(omitido: el grafo supera " + LIMITE_POLINOMIO
                     + " aristas)");
+            resultado.paso(new PasoGrafo(++paso,
+                    "El grafo tiene " + grafo.numeroAristas()
+                    + " aristas, más que el límite de " + LIMITE_POLINOMIO
+                    + "; se omite la expansión para evitar un cálculo excesivo."));
         } else {
-            Map<Integer, Long> polinomio = polinomioCromatico(ady);
+            List<String> expansiones = new ArrayList<>();
+            Map<Integer, Long> polinomio =
+                    polinomioCromatico(ady, nombres, expansiones);
+            String forma = formatearPolinomio(polinomio);
             resultado.linea("Polinomio Cromático P(G, k):");
-            resultado.linea(formatearPolinomio(polinomio));
+            resultado.linea(forma);
+            resultado.paso(new PasoGrafo(++paso,
+                    "Regla de eliminación-contracción: para una arista uv, "
+                    + "P(G,k) = P(G−uv,k) − P(G/uv,k), donde G−uv quita la arista "
+                    + "y G/uv fusiona sus extremos."));
+            resultado.paso(new PasoGrafo(++paso,
+                    "Datos: |V| = " + nombres.length + " y |E| = "
+                    + grafo.numeroAristas()
+                    + ". Caso base: si no quedan aristas en r vértices, P = k^r."));
+            for (String expansion : expansiones) {
+                resultado.paso(new PasoGrafo(++paso, expansion));
+            }
+            if (expansiones.size() >= LIMITE_PASOS_POLINOMIO) {
+                resultado.paso(new PasoGrafo(++paso,
+                        "Se muestran las primeras expansiones; las ramas restantes "
+                        + "se resuelven con la misma regla y se memoizan los estados."));
+            }
+            resultado.paso(new PasoGrafo(++paso,
+                    "Al sustituir los casos base y combinar términos semejantes: "
+                    + "P(G,k) = " + forma + "."));
+            long enCromatico = evaluarPolinomio(polinomio, cromático);
+            if (cromático > 1) {
+                long anterior = evaluarPolinomio(polinomio, cromático - 1);
+                resultado.paso(new PasoGrafo(++paso,
+                        "Comprobación: P(" + cromático + ") = " + enCromatico
+                        + " > 0 y P(" + (cromático - 1) + ") = " + anterior
+                        + ", coherente con χ(G) = " + cromático + "."));
+            } else {
+                resultado.paso(new PasoGrafo(++paso,
+                        "Comprobación: P(1) = " + enCromatico
+                        + " > 0, coherente con χ(G) = 1."));
+            }
         }
         return resultado;
     }
@@ -151,13 +203,15 @@ public final class AlgoritmosColoreado {
     }
 
     /** P(G,k) = P(G-e,k) - P(G/e,k), con memoización por estado canónico. */
-    private static Map<Integer, Long> polinomioCromatico(boolean[][] ady) {
+    private static Map<Integer, Long> polinomioCromatico(boolean[][] ady,
+            String[] etiquetas, List<String> expansiones) {
         Map<String, Map<Integer, Long>> cache = new HashMap<>();
-        return polinomio(ady, cache);
+        return polinomio(ady, etiquetas, cache, expansiones, new int[]{0}, 0);
     }
 
     private static Map<Integer, Long> polinomio(boolean[][] ady,
-            Map<String, Map<Integer, Long>> cache) {
+            String[] etiquetas, Map<String, Map<Integer, Long>> cache,
+            List<String> expansiones, int[] contador, int profundidad) {
         int n = ady.length;
         StringBuilder clave = new StringBuilder(n + ":");
         for (int i = 0; i < n; i++) {
@@ -185,13 +239,23 @@ public final class AlgoritmosColoreado {
         if (!tieneArista) {
             resultado = new LinkedHashMap<>();
             resultado.put(n, 1L);
+            registrarExpansion(profundidad,
+                    "Sin aristas en " + listaEtiquetas(etiquetas)
+                    + ": P = k^" + n + ".", expansiones, contador);
         } else {
+            String arista = etiquetas[u] + etiquetas[v];
+            registrarExpansion(profundidad,
+                    "Arista " + arista + ": P(G,k) = P(G−" + arista + ",k) − P(G/"
+                    + arista + ",k).", expansiones, contador);
             boolean[][] sinArista = UtilGrafos.copiarBoolean(ady);
             sinArista[u][v] = false;
             sinArista[v][u] = false;
-            Map<Integer, Long> primero = polinomio(sinArista, cache);
+            Map<Integer, Long> primero = polinomio(sinArista, etiquetas,
+                    cache, expansiones, contador, profundidad + 1);
             boolean[][] contraido = contraer(ady, u, v);
-            Map<Integer, Long> segundo = polinomio(contraido, cache);
+            Map<Integer, Long> segundo = polinomio(contraido,
+                    contraerEtiquetas(etiquetas, u, v), cache, expansiones,
+                    contador, profundidad + 1);
             resultado = new LinkedHashMap<>(primero);
             for (Map.Entry<Integer, Long> e : segundo.entrySet()) {
                 resultado.merge(e.getKey(), -e.getValue(), Long::sum);
@@ -200,6 +264,54 @@ public final class AlgoritmosColoreado {
         resultado.entrySet().removeIf(e -> e.getValue() == 0);
         cache.put(clave.toString(), resultado);
         return resultado;
+    }
+
+    /** Registra una expansión pequeña y con sangría para el procedimiento. */
+    private static void registrarExpansion(int profundidad, String texto,
+            List<String> expansiones, int[] contador) {
+        if (profundidad > PROFUNDIDAD_PASOS_POLINOMIO
+                || contador[0] >= LIMITE_PASOS_POLINOMIO) {
+            return;
+        }
+        StringBuilder sangria = new StringBuilder();
+        for (int i = 0; i < profundidad; i++) {
+            sangria.append("  ");
+        }
+        expansiones.add(sangria + texto);
+        contador[0]++;
+    }
+
+    /** Etiquetas alineadas con la matriz devuelta por contraer(...). */
+    private static String[] contraerEtiquetas(String[] etiquetas, int u, int v) {
+        String[] resultado = new String[etiquetas.length - 1];
+        int destino = 0;
+        for (int i = 0; i < etiquetas.length; i++) {
+            if (i == v) {
+                continue;
+            }
+            resultado[destino++] = i == u
+                    ? etiquetas[u] + etiquetas[v] : etiquetas[i];
+        }
+        return resultado;
+    }
+
+    private static String listaEtiquetas(String[] etiquetas) {
+        if (etiquetas.length == 0) {
+            return "∅";
+        }
+        return "{ " + String.join(", ", etiquetas) + " }";
+    }
+
+    private static long evaluarPolinomio(Map<Integer, Long> polinomio, int k) {
+        long total = 0;
+        for (Map.Entry<Integer, Long> e : polinomio.entrySet()) {
+            long potencia = 1;
+            for (int i = 0; i < e.getKey(); i++) {
+                potencia *= k;
+            }
+            total += e.getValue() * potencia;
+        }
+        return total;
     }
 
     private static boolean[][] contraer(boolean[][] ady, int u, int v) {

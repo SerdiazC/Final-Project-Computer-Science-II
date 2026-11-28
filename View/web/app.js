@@ -4870,28 +4870,54 @@ function grafoControlClic(nombre) {
     });
 }
 
-/** Secciones en que se organiza el resultado de conjuntos dominantes. */
-const GRAFO_SECCIONES_DOMINANTES = [
-    { clave: 'Número de Dominación γ(G):', titulo: 'Resumen', abierto: true },
-    { clave: 'Conjuntos Dominantes Mínimos (γ):', titulo: 'Mínimos (γ)', abierto: true },
-    { clave: 'Independientes (i):', titulo: 'Independientes', abierto: false },
-    { clave: 'Conexos:', titulo: 'Conexos', abierto: false },
-    { clave: 'Totales:', titulo: 'Totales', abierto: false },
-    {
-        clave: 'Todos los Conjuntos Dominantes Encontrados:',
-        titulo: 'Todos los dominantes',
-        abierto: false
-    }
-];
+/** Secciones plegables usadas por los resultados de conjuntos. */
+const GRAFO_SECCIONES_RESULTADOS = {
+    'Conjuntos dominantes': [
+        { clave: 'Número de Dominación γ(G):', titulo: 'Resumen', abierto: true },
+        { clave: 'Conjuntos Dominantes Mínimos (γ):', titulo: 'Mínimos (γ)', abierto: true },
+        { clave: 'Independientes (i):', titulo: 'Independientes', abierto: false },
+        { clave: 'Conexos:', titulo: 'Conexos', abierto: false },
+        { clave: 'Totales:', titulo: 'Totales', abierto: false },
+        {
+            clave: 'Todos los Conjuntos Dominantes Encontrados:',
+            titulo: 'Todos los dominantes',
+            abierto: false
+        }
+    ],
+    'Independencia de vértices': [
+        { clave: 'Número de Independencia α(G):', titulo: 'Resumen', abierto: true },
+        {
+            clave: 'Conjuntos Independientes Máximos:',
+            titulo: 'Máximos (α)',
+            abierto: true
+        },
+        {
+            clave: 'Conjuntos Independientes Maximales:',
+            titulo: 'Maximales',
+            abierto: false
+        },
+        {
+            clave: 'Conjuntos Dominantes (Muestra):',
+            titulo: 'Dominantes (muestra)',
+            abierto: false
+        }
+    ],
+    'Independencia de aristas': [
+        { clave: "Número de Independencia α'(G):", titulo: 'Resumen', abierto: true },
+        { clave: 'Conjuntos Máximos:', titulo: "Máximos (α')", abierto: true },
+        { clave: 'Conjuntos Maximales:', titulo: 'Maximales', abierto: false }
+    ]
+};
 
-/** Organiza dominantes en secciones plegables; devuelve si aplicó el formato. */
-function grafoPintarLineasDominantes(caja, resultado) {
-    if (resultado.titulo !== 'Conjuntos dominantes') {
+/** Organiza los resultados de conjuntos en secciones plegables. */
+function grafoPintarLineasAgrupadas(caja, resultado) {
+    const secciones = GRAFO_SECCIONES_RESULTADOS[resultado.titulo];
+    if (!secciones) {
         return false;
     }
     const grupos = [];
     (resultado.lineas || []).forEach((linea) => {
-        const definicion = GRAFO_SECCIONES_DOMINANTES.find((seccion) =>
+        const definicion = secciones.find((seccion) =>
             linea.startsWith(seccion.clave));
         if (definicion) {
             grupos.push({ definicion, lineas: [] });
@@ -4899,7 +4925,7 @@ function grafoPintarLineasDominantes(caja, resultado) {
         }
         const grupo = grupos.length
             ? grupos[grupos.length - 1]
-            : { definicion: GRAFO_SECCIONES_DOMINANTES[0], lineas: [] };
+            : { definicion: secciones[0], lineas: [] };
         if (!grupos.length) {
             grupos.push(grupo);
         }
@@ -4953,7 +4979,7 @@ function grafoPintarResultado(resultado) {
     resumen.textContent = (resultado.titulo ? resultado.titulo + ': ' : '')
         + (resultado.mensaje || '');
     caja.appendChild(resumen);
-    if (!grafoPintarLineasDominantes(caja, resultado)) {
+    if (!grafoPintarLineasAgrupadas(caja, resultado)) {
         (resultado.lineas || []).forEach((linea) => {
             const parrafo = document.createElement('div');
             parrafo.className = 'grafo-resultado-linea';
@@ -5466,9 +5492,10 @@ document.getElementById('grafoBtnColoreado').addEventListener('click', () => {
     grafoEjecutarAnalisis(document.getElementById('grafoColoreado').value);
 });
 document.getElementById('grafoBtnColorManual').addEventListener('click', grafoColorManual);
-document.getElementById('grafoBtnIndependientes').addEventListener('click', () => {
-    grafoEjecutarAnalisis(document.getElementById('grafoIndependientes').value);
-});
+document.getElementById('grafoBtnIndVertices').addEventListener('click',
+    () => grafoEjecutarAnalisis('independenciaVertices'));
+document.getElementById('grafoBtnIndAristas').addEventListener('click',
+    () => grafoEjecutarAnalisis('independenciaAristas'));
 document.getElementById('grafoBtnDominantes').addEventListener('click', () => {
     grafoEjecutarAnalisis('dominantes');
 });
