@@ -387,8 +387,11 @@ public final class AlgoritmosConjuntos {
 
     public static ResultadoGrafo pareamiento(Grafo grafo) {
         if (grafo.numeroVertices() == 0) {
-            return ResultadoGrafo.informacion("Pareamiento",
+            ResultadoGrafo vacio = ResultadoGrafo.informacion("Pareamiento",
                     "No hay vértices en el grafo.");
+            vacio.paso(new PasoGrafo(1,
+                    "V = ∅, por lo que no existe ninguna arista que formar un pareamiento."));
+            return vacio;
         }
         String[] nombres = grafo.nombres();
         List<Arista> aristas = grafo.getAristas();
@@ -415,44 +418,45 @@ public final class AlgoritmosConjuntos {
 
         // BFS de caminos aumentantes hasta alcanzar el matching máximo.
         List<Integer> ultimoAumento = new ArrayList<>();
+        List<String> pasosAumento = new ArrayList<>();
         while (true) {
             List<Integer> aumento = caminoAumentante(nombres.length, aristas,
                     indiceVertice, indiceOtro, aristaDeVertice);
             if (aumento.isEmpty()) {
                 break;
             }
+            int tamanoAntes = coincidencia.size();
+            Set<Integer> quitar = new LinkedHashSet<>();
+            Set<Integer> poner = new LinkedHashSet<>();
             for (int indiceArista : aumento) {
                 int u = indiceVertice[indiceArista];
-                int v = indiceOtro[indiceArista];
                 boolean yaEstaba = aristaDeVertice.get(u) != null
                         && aristaDeVertice.get(u) == indiceArista;
                 if (yaEstaba) {
-                    aristaDeVertice.remove(u);
-                    aristaDeVertice.remove(v);
-                    coincidencia.remove(u);
+                    quitar.add(indiceArista);
                 } else {
-                    int anteriorU = aristaDeVertice.get(u) == null ? -1 : aristaDeVertice.get(u);
-                    int anteriorV = aristaDeVertice.get(v) == null ? -1 : aristaDeVertice.get(v);
-                    if (anteriorU >= 0) {
-                        int otro = indiceVertice[anteriorU] == u
-                                ? indiceOtro[anteriorU] : indiceVertice[anteriorU];
-                        aristaDeVertice.remove(u);
-                        aristaDeVertice.remove(otro);
-                        coincidencia.remove(indiceVertice[anteriorU]);
-                    }
-                    if (anteriorV >= 0) {
-                        int otro = indiceVertice[anteriorV] == v
-                                ? indiceOtro[anteriorV] : indiceVertice[anteriorV];
-                        aristaDeVertice.remove(v);
-                        aristaDeVertice.remove(otro);
-                        coincidencia.remove(indiceVertice[anteriorV]);
-                    }
-                    aristaDeVertice.put(u, indiceArista);
-                    aristaDeVertice.put(v, indiceArista);
-                    coincidencia.put(u, indiceArista);
+                    poner.add(indiceArista);
                 }
             }
+            for (int indiceArista : quitar) {
+                int u = indiceVertice[indiceArista];
+                int v = indiceOtro[indiceArista];
+                aristaDeVertice.remove(u);
+                aristaDeVertice.remove(v);
+                coincidencia.remove(u);
+            }
+            for (int indiceArista : poner) {
+                int u = indiceVertice[indiceArista];
+                int v = indiceOtro[indiceArista];
+                aristaDeVertice.put(u, indiceArista);
+                aristaDeVertice.put(v, indiceArista);
+                coincidencia.put(u, indiceArista);
+            }
             ultimoAumento = aumento;
+            pasosAumento.add("Camino M-incrementado "
+                    + nombresDeAristas(grafo, new LinkedHashSet<>(aumento))
+                    + ": sus aristas alternan fuera/dentro de M; al invertirlo, "
+                    + "|M| pasa de " + tamanoAntes + " a " + coincidencia.size() + ".");
         }
         Set<Integer> maximo = new LinkedHashSet<>(coincidencia.values());
         List<String> saturados = new ArrayList<>();
@@ -467,6 +471,35 @@ public final class AlgoritmosConjuntos {
 
         ResultadoGrafo resultado = new ResultadoGrafo("texto", "Pareamiento",
                 "Matching máximo: " + maximo.size() + " aristas.");
+        int paso = 0;
+        resultado.paso(new PasoGrafo(++paso,
+                "Un pareamiento M ⊆ E es un conjunto de aristas dos a dos disjuntas: "
+                + "para toda e, f ∈ M se cumple e ∩ f = ∅. Buscamos maximizar |M|."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Construcción greedy maximal: se recorren las aristas y se toma cada una "
+                + "cuyos extremos estén libres. M₀ = "
+                + nombresDeAristas(grafo, maximal) + ", |M₀| = " + maximal.size() + "."));
+        if (pasosAumento.isEmpty()) {
+            resultado.paso(new PasoGrafo(++paso,
+                    "No existe ningún camino M-incrementado. Por el teorema de Berge, "
+                    + "M₀ ya es máximo: |M| = " + maximo.size() + "."));
+        } else {
+            for (String descripcion : pasosAumento) {
+                resultado.paso(new PasoGrafo(++paso, descripcion));
+            }
+            resultado.paso(new PasoGrafo(++paso,
+                    "No hay más caminos M-incrementados. Por el teorema de Berge, "
+                    + "M es máximo: |M| = " + maximo.size() + "."));
+        }
+        resultado.paso(new PasoGrafo(++paso,
+                "Saturación: v está saturado si incide en una arista de M. V(M) = "
+                + UtilGrafos.unir(saturados, ", ") + "; |V(M)| = " + saturados.size()
+                + " de " + nombres.length + " vértices."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Pareamiento perfecto si V(M) = V, es decir |V(M)| = |V|: aquí "
+                + (perfecto ? "sí se cumple" : "no se cumple")
+                + ". El greedy maximal entregó " + maximal.size()
+                + " aristas y el máximo es " + maximo.size() + "."));
         resultado.linea("PROPIEDADES");
         resultado.linea("Número Matching: " + maximo.size());
         resultado.linea("Pareamiento Perfecto: " + (perfecto ? "Sí" : "No"));
@@ -501,18 +534,16 @@ public final class AlgoritmosConjuntos {
             if (aristaDeVertice.containsKey(raiz)) {
                 continue;
             }
-            List<int[]> cola = new ArrayList<>();
+            List<Integer> colaVertices = new ArrayList<>();
+            List<List<Integer>> colaCaminos = new ArrayList<>();
             Set<Integer> visitados = new LinkedHashSet<>();
-            cola.add(new int[]{raiz});
+            colaVertices.add(raiz);
+            colaCaminos.add(new ArrayList<>());
             visitados.add(raiz);
             int cursor = 0;
-            while (cursor < cola.size()) {
-                int[] estado = cola.get(cursor++);
-                int actual = estado[estado.length - 1];
-                List<Integer> camino = new ArrayList<>();
-                for (int i = 1; i < estado.length; i++) {
-                    camino.add(estado[i]);
-                }
+            while (cursor < colaVertices.size()) {
+                int actual = colaVertices.get(cursor);
+                List<Integer> camino = colaCaminos.get(cursor++);
                 for (int i = 0; i < aristas.size(); i++) {
                     int vecino = -1;
                     if (desde[i] == actual) {
@@ -534,12 +565,9 @@ public final class AlgoritmosConjuntos {
                     if (!aristaDeVertice.containsKey(vecino)) {
                         return nuevo;
                     }
-                    int[] siguiente = new int[nuevo.size() + 1];
-                    siguiente[0] = raiz;
-                    for (int k = 0; k < nuevo.size(); k++) {
-                        siguiente[k + 1] = nuevo.get(k);
-                    }
-                    cola.add(siguiente);
+                    visitados.add(vecino);
+                    colaVertices.add(vecino);
+                    colaCaminos.add(nuevo);
                 }
             }
         }

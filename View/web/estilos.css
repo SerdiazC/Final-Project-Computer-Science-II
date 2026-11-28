@@ -2388,6 +2388,60 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     font-size: 0.86rem;
 }
 
+/* Dominantes: secciones plegables para no saturar el panel de resultado. */
+#vista-grafos .grafo-resultado-seccion {
+    margin-top: 6px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+#vista-grafos .grafo-resultado-seccion > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    background: var(--fondo);
+    color: var(--texto);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+#vista-grafos .grafo-resultado-seccion > summary::-webkit-details-marker {
+    display: none;
+}
+
+#vista-grafos .grafo-resultado-seccion > summary::before {
+    content: '▸';
+    color: var(--acento);
+}
+
+#vista-grafos .grafo-resultado-seccion[open] > summary::before {
+    content: '▾';
+}
+
+#vista-grafos .grafo-resultado-seccion > summary > span:first-of-type {
+    flex: 1;
+}
+
+#vista-grafos .grafo-seccion-conteo {
+    min-width: 20px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #dff2f1;
+    color: var(--acento-oscuro);
+    font-size: 0.72rem;
+    text-align: center;
+}
+
+#vista-grafos .grafo-resultado-seccion > .grafo-resultado-linea {
+    margin: 0 10px 6px;
+}
+
 #vista-grafos .grafo-resultado-panel .lista-pasos {
     height: auto;
     max-height: none;

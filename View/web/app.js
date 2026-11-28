@@ -4870,6 +4870,72 @@ function grafoControlClic(nombre) {
     });
 }
 
+/** Secciones en que se organiza el resultado de conjuntos dominantes. */
+const GRAFO_SECCIONES_DOMINANTES = [
+    { clave: 'Número de Dominación γ(G):', titulo: 'Resumen', abierto: true },
+    { clave: 'Conjuntos Dominantes Mínimos (γ):', titulo: 'Mínimos (γ)', abierto: true },
+    { clave: 'Independientes (i):', titulo: 'Independientes', abierto: false },
+    { clave: 'Conexos:', titulo: 'Conexos', abierto: false },
+    { clave: 'Totales:', titulo: 'Totales', abierto: false },
+    {
+        clave: 'Todos los Conjuntos Dominantes Encontrados:',
+        titulo: 'Todos los dominantes',
+        abierto: false
+    }
+];
+
+/** Organiza dominantes en secciones plegables; devuelve si aplicó el formato. */
+function grafoPintarLineasDominantes(caja, resultado) {
+    if (resultado.titulo !== 'Conjuntos dominantes') {
+        return false;
+    }
+    const grupos = [];
+    (resultado.lineas || []).forEach((linea) => {
+        const definicion = GRAFO_SECCIONES_DOMINANTES.find((seccion) =>
+            linea.startsWith(seccion.clave));
+        if (definicion) {
+            grupos.push({ definicion, lineas: [] });
+            return;
+        }
+        const grupo = grupos.length
+            ? grupos[grupos.length - 1]
+            : { definicion: GRAFO_SECCIONES_DOMINANTES[0], lineas: [] };
+        if (!grupos.length) {
+            grupos.push(grupo);
+        }
+        if (linea.trim() !== (resultado.mensaje || '').trim()) {
+            grupo.lineas.push(linea);
+        }
+    });
+    grupos.forEach((grupo) => {
+        if (grupo.definicion.titulo === 'Resumen' && grupo.lineas.length === 0) {
+            return;
+        }
+        const detalles = document.createElement('details');
+        detalles.className = 'grafo-resultado-seccion';
+        detalles.open = grupo.definicion.abierto;
+        const sumario = document.createElement('summary');
+        const etiqueta = document.createElement('span');
+        etiqueta.textContent = grupo.definicion.titulo;
+        const conteo = document.createElement('span');
+        conteo.className = 'grafo-seccion-conteo';
+        const cantidad = grupo.lineas.filter((linea) =>
+            linea.trim() !== 'No existe').length;
+        conteo.textContent = grupo.definicion.titulo === 'Resumen'
+            ? '' : String(cantidad);
+        sumario.append(etiqueta, conteo);
+        detalles.appendChild(sumario);
+        grupo.lineas.forEach((linea) => {
+            const parrafo = document.createElement('div');
+            parrafo.className = 'grafo-resultado-linea';
+            parrafo.textContent = linea;
+            detalles.appendChild(parrafo);
+        });
+        caja.appendChild(detalles);
+    });
+    return true;
+}
+
 /** Dibuja el reporte, los pasos y las matrices del último resultado. */
 function grafoPintarResultado(resultado) {
     const caja = document.getElementById('grafoResultado');
@@ -4887,12 +4953,14 @@ function grafoPintarResultado(resultado) {
     resumen.textContent = (resultado.titulo ? resultado.titulo + ': ' : '')
         + (resultado.mensaje || '');
     caja.appendChild(resumen);
-    (resultado.lineas || []).forEach((linea) => {
-        const parrafo = document.createElement('div');
-        parrafo.className = 'grafo-resultado-linea';
-        parrafo.textContent = linea;
-        caja.appendChild(parrafo);
-    });
+    if (!grafoPintarLineasDominantes(caja, resultado)) {
+        (resultado.lineas || []).forEach((linea) => {
+            const parrafo = document.createElement('div');
+            parrafo.className = 'grafo-resultado-linea';
+            parrafo.textContent = linea;
+            caja.appendChild(parrafo);
+        });
+    }
     (resultado.pasos || []).slice(-100).forEach((paso) => {
         const bloque = document.createElement('div');
         bloque.className = 'paso';
