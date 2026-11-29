@@ -1664,10 +1664,9 @@ button.mudo:hover {
     transform: translateY(-1px);
 }
 
-/* Los botones de los menús de búsquedas/índices/grafos con texto un poco más grande. */
+/* Los botones de los menús de búsquedas/grafos con texto un poco más grande. */
 #vista-internas .boton-grande,
 #vista-externas .boton-grande,
-#vista-indices .boton-grande,
 #vista-grafos-menu .boton-grande,
 #vista-grafos-algoritmos .boton-grande {
     font-size: 1.34rem;
@@ -1930,6 +1929,186 @@ table.ind-tabla .ind-fila.hallado {
 
 table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     font-weight: 700;
+}
+
+/* Visualización de índices estilo VistaIndices.py: aislada de esta sección. */
+#vista-indicesmetodo #indBtnIniciar {
+    margin-top: 16px;
+}
+#vista-indicesmetodo #indVistaAnterior[hidden] {
+    display: none !important;
+}
+#vista-indicesmetodo .ind-sim-cabecera {
+    flex-direction: column;
+    align-items: stretch;
+}
+#vista-indicesmetodo .ind-sim-proceso {
+    width: 100%;
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    overflow: hidden;
+}
+#vista-indicesmetodo .ind-sim-proceso > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+    list-style: none;
+    color: var(--texto);
+    font-weight: 700;
+}
+#vista-indicesmetodo .ind-sim-proceso > summary::-webkit-details-marker {
+    display: none;
+}
+#vista-indicesmetodo .ind-sim-proceso > summary::before {
+    content: '▸';
+    color: var(--acento);
+}
+#vista-indicesmetodo .ind-sim-proceso[open] > summary::before {
+    content: '▾';
+}
+#vista-indicesmetodo .ind-sim-proceso .lista-pasos {
+    margin: 0 14px 14px;
+    height: auto;
+    max-height: min(40vh, 360px);
+}
+#vista-indicesmetodo .ind-sim-proceso:not([open]) .lista-pasos,
+#vista-indicesmetodo .ind-sim-proceso .lista-pasos:empty {
+    display: none;
+}
+#vista-indicesmetodo .ind-sim-panel {
+    width: 100%;
+    background: var(--fondo);
+    border: 1px solid var(--borde);
+}
+#vista-indicesmetodo .ind-sim-panel h3 {
+    color: var(--texto);
+    font-size: 1.1rem;
+    font-weight: 700;
+    border-bottom: 0;
+}
+#vista-indicesmetodo .ind-sim-controles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+#vista-indicesmetodo .ind-sim-controles label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--texto);
+}
+#vista-indicesmetodo .ind-sim-controles input,
+#vista-indicesmetodo .ind-sim-controles select {
+    width: 100%;
+    background: var(--tarjeta);
+    color: var(--texto);
+    border: 1px solid var(--borde);
+    border-radius: 5px;
+    padding: 5px 8px;
+}
+#vista-indicesmetodo #indSimMensaje:empty {
+    display: none;
+}
+#vista-indicesmetodo .ind-sim-cuerpo {
+    display: flex;
+    gap: 14px;
+    align-items: stretch;
+}
+#vista-indicesmetodo .ind-sim-lienzo {
+    flex: 3 1 0;
+    min-height: 560px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: 5px;
+    overflow: auto;
+}
+#vista-indicesmetodo .ind-sim-svg {
+    width: 100%;
+    height: auto;
+    max-height: 700px;
+}
+#vista-indicesmetodo .ind-sim-borde {
+    fill: none;
+    stroke: var(--acento);
+    stroke-width: 2;
+}
+#vista-indicesmetodo .ind-sim-linea {
+    stroke: var(--acento);
+    stroke-width: 1;
+    opacity: 0.65;
+}
+#vista-indicesmetodo .ind-sim-titulo,
+#vista-indicesmetodo .ind-sim-bloque,
+#vista-indicesmetodo .ind-sim-etiqueta,
+#vista-indicesmetodo .ind-sim-vacio {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    fill: var(--texto);
+    text-anchor: middle;
+}
+#vista-indicesmetodo .ind-sim-titulo {
+    font-size: 16px;
+    fill: var(--acento-oscuro);
+}
+#vista-indicesmetodo .ind-sim-etiqueta {
+    font-size: 13px;
+    fill: var(--texto);
+    text-anchor: start;
+}
+#vista-indicesmetodo .ind-sim-claves-titulo {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    fill: var(--acento-oscuro);
+    text-anchor: middle;
+}
+#vista-indicesmetodo .ind-sim-claves {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--texto);
+    text-anchor: middle;
+}
+#vista-indicesmetodo .ind-sim-vacio {
+    font-weight: 400;
+    fill: var(--texto-suave);
+}
+#vista-indicesmetodo .ind-sim-tabla {
+    flex: 1 1 280px;
+    min-width: 240px;
+}
+#vista-indicesmetodo .ind-sim-tabla table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+#vista-indicesmetodo .ind-sim-tabla th {
+    background: var(--acento);
+    color: #ffffff;
+    padding: 6px;
+    text-align: left;
+}
+#vista-indicesmetodo .ind-sim-tabla td {
+    border: 1px solid var(--borde);
+    padding: 6px;
+}
+@media (max-width: 980px) {
+    #vista-indicesmetodo .ind-sim-controles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #vista-indicesmetodo .ind-sim-cuerpo {
+        flex-direction: column;
+    }
 }
 /* ==========================================================================
    GRAFOS: estilos nuevos, aislados del resto del aplicativo.

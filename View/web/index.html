@@ -203,16 +203,6 @@
         </div>
     </section>
 
-    <!-- ============ VISTA: ÍNDICES ============ -->
-    <section class="vista-menu vista" id="vista-indices" hidden>
-        <h2>Índices</h2>
-        <div class="grid-principal">
-            <button class="boton-grande" id="btnVerIndicesPrimarios">Índices primarios</button>
-            <button class="boton-grande" id="btnVerIndicesSecundarios">Índices secundarios</button>
-            <button class="boton-grande" id="btnVerIndicesMultinivel">Índices multinivel</button>
-        </div>
-    </section>
-
     <!-- ============ VISTA: MÉTODO EXTERNO CONFIGURADO (HOJA) ============ -->
     <section class="tarjeta vista" id="vista-externometodo" hidden>
         <h2 id="extTituloMetodo"></h2>
@@ -579,16 +569,7 @@
     </section>
     <!-- ============ VISTA: ÍNDICES SOBRE ARCHIVO INDEXADO (HOJA) ============ -->
     <section class="tarjeta vista" id="vista-indicesmetodo" hidden>
-        <h2 id="indTituloMetodo">Índices primarios, secundarios y multinivel</h2>
-        <p class="ayuda" id="indAyudaMetodo">
-            Las claves se guardan en un archivo de cubetas ordenadas por la
-            función hash (cubeta = clave mod nº de cubetas). Sobre ese archivo
-            se construyen automáticamente tres índices que aceleran la
-            búsqueda: el primario (una entrada por cubeta ocupada), el
-            secundario (una entrada por clave con su posición exacta) y el
-            multinivel (resumen del primario). Configure el archivo y opere
-            sobre él.
-        </p>
+        <h2 id="indTituloMetodo" class="grafo-titulo">Índices</h2>
 
         <div class="fila">
             <label>
@@ -603,12 +584,39 @@
                 Capacidad de cada cubeta (1-20)
                 <input type="number" id="indCapacidad" min="1" max="20" value="2">
             </label>
-            <span class="nota-externo">
-                La posición de cada clave la decide el hash (clave mod N de
-                cubetas). Si una cubeta se llena se expande su capacidad y, al
-                superar el 75 % de ocupación global, el número de cubetas se
-                duplica y se recalculan todas las posiciones.
-            </span>
+        </div>
+
+        <div class="ind-sim-controles">
+            <label>
+                Tipo de Índice:
+                <select id="indSimTipo">
+                    <option value="Primario">Primario</option>
+                    <option value="Secundario">Secundario</option>
+                </select>
+            </label>
+            <label>
+                Niveles:
+                <select id="indSimNiveles">
+                    <option value="Un Nivel">Un Nivel</option>
+                    <option value="Multinivel">Multinivel</option>
+                </select>
+            </label>
+            <label>
+                Tamaño Bloque (B):
+                <input type="number" id="indSimBloque" value="1024" min="1">
+            </label>
+            <label>
+                Cant. Registros (N):
+                <input type="number" id="indSimRegs" value="700000" min="1">
+            </label>
+            <label>
+                Tam. Registro (R):
+                <input type="number" id="indSimTamReg" value="20" min="1">
+            </label>
+            <label>
+                Tam. Entrada Índice (V+P):
+                <input type="number" id="indSimTamInd" value="12" min="1">
+            </label>
         </div>
 
         <div class="aviso" id="indAvisoRango"></div>
@@ -634,44 +642,58 @@
                 <button id="indBtnBuscarMultinivel" class="principal">Buscar (índice multinivel)</button>
             </div>
 
-            <div class="arbol-cabecera">
-                <div class="arbol-panel">
-                    <h3>Archivo de datos (cubetas)</h3>
-                    <div id="indEstadoEstructura" class="aviso"></div>
-                    <div id="indEstadoAnimacion" class="estado-animacion"></div>
-                    <div id="indVisualCubetas" class="visual"></div>
-                </div>
-                <div class="arbol-panel columna-proceso">
-                    <h3>Proceso de la operación</h3>
+            <div class="arbol-cabecera ind-sim-cabecera">
+                <details class="ind-sim-proceso">
+                    <summary>Proceso de la operación</summary>
                     <div id="indListaPasos" class="lista-pasos"></div>
+                </details>
+                <div class="arbol-panel ind-sim-panel">
+                    <h3>SIMULACIÓN DE ÍNDICES</h3>
+                    <div id="indSimMensaje" class="aviso"></div>
+                    <div class="ind-sim-cuerpo">
+                        <div id="indSimLienzo" class="ind-sim-lienzo"></div>
+                        <div class="ind-sim-tabla">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>N. Est</th>
+                                        <th>Variable</th>
+                                        <th>Valor</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="indSimTabla"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="ind-tablas">
-                <div class="arbol-panel ind-tabla-card">
-                    <h3>Índice primario <span class="ind-tabla-leyenda">clave → cubeta</span></h3>
-                    <p class="ind-tabla-ayuda">
-                        Una entrada por cada cubeta ocupada: la PRIMERA clave
-                        de la cubeta y a qué cubeta apunta.
-                    </p>
-                    <div id="indTablaPrimario" class="ind-tabla"></div>
+            <div id="indVistaAnterior" hidden>
+                <div class="arbol-cabecera">
+                    <div class="arbol-panel">
+                        <h3>Archivo de datos (cubetas)</h3>
+                        <div id="indEstadoEstructura" class="aviso"></div>
+                        <div id="indEstadoAnimacion" class="estado-animacion"></div>
+                        <div id="indVisualCubetas" class="visual"></div>
+                    </div>
+                    <div class="arbol-panel columna-proceso">
+                        <h3>Proceso de la operación</h3>
+                    </div>
                 </div>
-                <div class="arbol-panel ind-tabla-card">
-                    <h3>Índice secundario <span class="ind-tabla-leyenda">clave → cubeta + posición</span></h3>
-                    <p class="ind-tabla-ayuda">
-                        Una entrada por CADA clave del archivo: indica la cubeta
-                        y la posición exacta donde vive dentro de ella.
-                    </p>
-                    <div id="indTablaSecundario" class="ind-tabla"></div>
-                </div>
-                <div class="arbol-panel ind-tabla-card">
-                    <h3>Índice multinivel <span class="ind-tabla-leyenda">clave → entrada primaria</span></h3>
-                    <p class="ind-tabla-ayuda">
-                        Nivel superior que resume el índice primario: toma una
-                        entrada de cada dos y apunta a la posición del índice
-                        primario que debe consultarse.
-                    </p>
-                    <div id="indTablaMultinivel" class="ind-tabla"></div>
+
+                <div class="ind-tablas">
+                    <div class="arbol-panel ind-tabla-card">
+                        <h3>Índice primario <span class="ind-tabla-leyenda">clave → cubeta</span></h3>
+                        <div id="indTablaPrimario" class="ind-tabla"></div>
+                    </div>
+                    <div class="arbol-panel ind-tabla-card">
+                        <h3>Índice secundario <span class="ind-tabla-leyenda">clave → cubeta + posición</span></h3>
+                        <div id="indTablaSecundario" class="ind-tabla"></div>
+                    </div>
+                    <div class="arbol-panel ind-tabla-card">
+                        <h3>Índice multinivel <span class="ind-tabla-leyenda">clave → entrada primaria</span></h3>
+                        <div id="indTablaMultinivel" class="ind-tabla"></div>
+                    </div>
                 </div>
             </div>
         </div>

@@ -1044,22 +1044,9 @@ document.getElementById('btnVerExternas').addEventListener('click', () => {
  * Reemplaza los mensajes de "no implementado" por llamadas directas a las vistas correspondientes.
  */
 
-// Evento para abrir la vista principal de índices generales
+// Índices entra directamente a la hoja de parámetros, sin submenú de tipos.
 document.getElementById('btnVerIndices').addEventListener('click', () => {
-    navegarA('vista-indices', ['Algoritmos de búsqueda', 'Índices']);
-});
-
-// Eventos para abrir la hoja de índices centrada en cada tipo
-document.getElementById('btnVerIndicesPrimarios').addEventListener('click', () => {
     indAbrirTipo('PRIMARIO');
-});
-
-document.getElementById('btnVerIndicesSecundarios').addEventListener('click', () => {
-    indAbrirTipo('SECUNDARIO');
-});
-
-document.getElementById('btnVerIndicesMultinivel').addEventListener('click', () => {
-    indAbrirTipo('MULTINIVEL');
 });
 document.getElementById('btnVerTransformacion').addEventListener('click', () => {
     abrirTransformacion();
@@ -1116,6 +1103,7 @@ async function indRecargarEstado() {
     indPintarAviso();
     indDibujarCubetas();
     indDibujarTablas();
+    indSimSincronizarEstado();
     return indEstado;
 }
 
@@ -1134,23 +1122,7 @@ async function indAbrirTipo(tipo) {
         migas.push('Multinivel');
     }
 
-    document.getElementById('indTituloMetodo').textContent =
-        'Índices sobre archivo indexado';
-    // Texto final según el tipo abierto
-    let ayuda = 'El archivo guarda las claves en cubetas hash y sobre él se '
-        + 'levantan automáticamente los tres índices. Al cambiar de índices '
-        + 'se conservan las claves ya insertadas.';
-    if (tipo === 'PRIMARIO') {
-        ayuda += ' Está viendo el índice primario: la primera clave de cada '
-            + 'cubeta ocupada y la cubeta a la que apunta.';
-    } else if (tipo === 'SECUNDARIO') {
-        ayuda += ' Está viendo el índice secundario: una entrada por cada '
-            + 'clave con su cubeta y posición exacta.';
-    } else {
-        ayuda += ' Está viendo el índice multinivel: el nivel superior que '
-            + 'resume el índice primario para saltar entradas.';
-    }
-    document.getElementById('indAyudaMetodo').textContent = ayuda;
+    indSimInicializar(tipo);
 
     document.getElementById('indListaPasos').innerHTML = '';
     document.getElementById('indEstadoAnimacion').textContent = '';
@@ -1175,16 +1147,11 @@ async function indAbrirTipo(tipo) {
     }
 }
 
-/** Hace scroll y resalta la tabla del tipo activo de índices. */
+/** Hace scroll al esquema visual del tipo activo de índices. */
 function indEnfocarTipo() {
-    const selector = indTipoActivo === 'PRIMARIO' ? 'indTablaPrimario'
-        : indTipoActivo === 'SECUNDARIO' ? 'indTablaSecundario'
-            : 'indTablaMultinivel';
-    const tabla = document.getElementById(selector);
-    if (tabla && tabla.closest('.ind-tabla-card')) {
-        tabla.closest('.ind-tabla-card').scrollIntoView({
-            behavior: 'smooth', block: 'center'
-        });
+    const panel = document.querySelector('#vista-indicesmetodo .ind-sim-panel');
+    if (panel) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 }
 
@@ -1648,6 +1615,183 @@ function indRellenarTabla(idContenedor, cabeceras, filas, idCorrelacion, vacio) 
     tabla.appendChild(tbody);
     contenedor.innerHTML = '';
     contenedor.appendChild(tabla);
+}
+
+// --- Visualización de índices estilo VistaIndices.py (solo esta sección) ---
+
+/** Claves reales guardadas en el archivo, recorriendo las cubetas. */
+function indSimClavesDelEstado() {
+    const cubetas = (indEstado.estructura || {}).cubetas || [];
+    const claves = [];
+    cubetas.forEach((cubeta) => {
+        const cantidad = Number(cubeta.cantidad || 0);
+        (cubeta.datos || []).slice(0, cantidad).forEach((clave) => {
+            if (clave !== 0) {
+                claves.push(String(clave));
+            }
+        });
+    });
+    return claves;
+}
+
+/** Entradas del índice según el tipo y nivel seleccionados. */
+function indSimEntradasDelEstado(tipo) {
+    const est = indEstado.estructura || {};
+    const nivel = document.getElementById('indSimNiveles').value;
+    if (nivel === 'Multinivel') {
+        return (est.indiceMultinivel || []).map((entrada) =>
+            entrada.clave + ' → E' + (entrada.posicionIndicePrimario + 1));
+    }
+    if (tipo === 'Secundario') {
+        return (est.indiceSecundario || []).map((entrada) =>
+            entrada.clave + ' → C' + entrada.cubeta + ' P' + entrada.posicion);
+    }
+    return (est.indicePrimario || []).map((entrada) =>
+        entrada.clave + ' → C' + entrada.cubeta);
+}
+
+/** Refresca el esquema cuando cambian las claves del archivo indexado. */
+function indSimSincronizarEstado() {
+    if (indSimClavesDelEstado().length > 0) {
+        indSimCalcular();
+    } else {
+        indSimInicializar(indTipoActivo);
+    }
+}
+
+/** Deja el esquema en su estado inicial, sin datos calculados. */
+function indSimInicializar(tipoActivo) {
+    document.getElementById('indSimTipo').value =
+        tipoActivo === 'SECUNDARIO' ? 'Secundario' : 'Primario';
+    document.getElementById('indSimNiveles').value =
+        tipoActivo === 'MULTINIVEL' ? 'Multinivel' : 'Un Nivel';
+    document.getElementById('indSimMensaje').textContent = '';
+    document.getElementById('indSimMensaje').classList.remove('error', 'exito');
+    document.getElementById('indSimTabla').innerHTML = '';
+    indSimDibujar(null);
+}
+
+/** Convierte una lista de textos en líneas SVG, con un límite visible. */
+function indSimLineasSvg(lineas, x, y, maximo) {
+    const visibles = lineas.slice(0, maximo);
+    if (lineas.length > maximo) {
+        visibles.push('… y ' + (lineas.length - maximo) + ' más');
+    }
+    if (visibles.length === 0) {
+        return '<text class="ind-sim-claves" x="' + x + '" y="' + y
+            + '">(sin datos)</text>';
+    }
+    return '<text class="ind-sim-claves" x="' + x + '" y="' + y + '">'
+        + visibles.map((linea, indice) => '<tspan x="' + x + '" dy="'
+            + (indice === 0 ? 0 : 15) + '">' + escapeHtml(linea) + '</tspan>').join('')
+        + '</text>';
+}
+
+/** Dibuja el esquema "Índice / Archivo Principal" con sus bloques. */
+function indSimDibujar(datos) {
+    const lienzo = document.getElementById('indSimLienzo');
+    if (!lienzo) {
+        return;
+    }
+    if (!datos) {
+        lienzo.innerHTML = `
+            <svg class="ind-sim-svg" viewBox="0 0 640 500" role="img"
+                 aria-label="Esquema de índices sin calcular">
+                <text class="ind-sim-vacio" x="320" y="250">
+                    Ingrese datos y presione Calcular
+                </text>
+            </svg>`;
+        return;
+    }
+    const tipo = escapeHtml(datos.tipo);
+    lienzo.innerHTML = `
+        <svg class="ind-sim-svg" viewBox="0 0 640 500" role="img"
+             aria-label="Esquema de índice ${tipo} y archivo principal">
+            <text class="ind-sim-titulo" x="160" y="58">Índice ${tipo}</text>
+            <rect class="ind-sim-borde" x="60" y="80" width="200" height="380"></rect>
+            <rect class="ind-sim-borde" x="60" y="90" width="200" height="40"></rect>
+            <text class="ind-sim-bloque" x="160" y="116">B1</text>
+            <text class="ind-sim-claves-titulo" x="160" y="158">Entradas del índice</text>
+            ${indSimLineasSvg(datos.entradas || [], 160, 180, 12)}
+            <rect class="ind-sim-borde" x="60" y="410" width="200" height="40"></rect>
+            <text class="ind-sim-bloque" x="160" y="436">B${datos.bloquesIdx}</text>
+
+            <text class="ind-sim-titulo" x="480" y="58">Archivo Principal</text>
+            <rect class="ind-sim-borde" x="380" y="80" width="200" height="380"></rect>
+            <rect class="ind-sim-borde" x="380" y="85" width="200" height="50"></rect>
+            <text class="ind-sim-bloque" x="480" y="116">B1</text>
+            <text class="ind-sim-claves-titulo" x="480" y="158">Claves guardadas (${(datos.claves || []).length})</text>
+            ${indSimLineasSvg(datos.claves || [], 480, 180, 12)}
+            <rect class="ind-sim-borde" x="380" y="405" width="200" height="50"></rect>
+            <text class="ind-sim-bloque" x="480" y="436">B${datos.bloquesDat}</text>
+
+            <line class="ind-sim-linea" x1="260" y1="110" x2="380" y2="110"></line>
+            <line class="ind-sim-linea" x1="260" y1="430" x2="380" y2="430"></line>
+            <text class="ind-sim-etiqueta" x="350" y="122">${datos.rpb}</text>
+            <text class="ind-sim-etiqueta" x="330" y="457">${datos.n}</text>
+        </svg>`;
+}
+
+/** Llena la tabla "N. Est / Variable / Valor" del esquema. */
+function indSimLlenarTabla(filas) {
+    const cuerpo = document.getElementById('indSimTabla');
+    if (!cuerpo) {
+        return;
+    }
+    cuerpo.innerHTML = filas.map((fila) => '<tr>'
+        + '<td>' + escapeHtml(fila[0]) + '</td>'
+        + '<td>' + escapeHtml(fila[1]) + '</td>'
+        + '<td>' + escapeHtml(String(fila[2])) + '</td>'
+        + '</tr>').join('');
+}
+
+/** Calcula los parámetros del esquema y lo grafica, como en VistaIndices.py. */
+function indSimCalcular() {
+    const aviso = document.getElementById('indSimMensaje');
+    const campos = {
+        B: Number(document.getElementById('indSimBloque').value),
+        n: Number(document.getElementById('indSimRegs').value),
+        r: Number(document.getElementById('indSimTamReg').value),
+        si: Number(document.getElementById('indSimTamInd').value)
+    };
+    const invalido = Object.values(campos).some((valor) =>
+        !Number.isInteger(valor) || valor <= 0);
+    if (invalido) {
+        aviso.textContent = 'Ingrese solo números enteros positivos.';
+        aviso.classList.add('error');
+        aviso.classList.remove('exito');
+        return;
+    }
+    const rpb = Math.floor(campos.B / campos.r);
+    const fbi = Math.floor(campos.B / campos.si);
+    if (rpb < 1 || fbi < 1) {
+        aviso.textContent = 'El tamaño de bloque debe ser mayor que el registro '
+            + 'y que la entrada de índice.';
+        aviso.classList.add('error');
+        aviso.classList.remove('exito');
+        return;
+    }
+    aviso.textContent = '';
+    aviso.classList.remove('error', 'exito');
+
+    const tipo = document.getElementById('indSimTipo').value;
+    const bloquesDat = Math.ceil(campos.n / rpb);
+    const entradasIdx = tipo === 'Primario' ? bloquesDat : campos.n;
+    const bloquesIdx = Math.ceil(entradasIdx / fbi);
+
+    indSimDibujar({
+        tipo, n: campos.n, rpb, bloquesDat, bloquesIdx,
+        claves: indSimClavesDelEstado(),
+        entradas: indSimEntradasDelEstado(tipo)
+    });
+    indSimLlenarTabla([
+        ['1', 'Cant. Registros', campos.n],
+        ['1', 'Reg. x Bloque', rpb],
+        ['1', 'Total Bloques Data', bloquesDat],
+        ['2', 'Entradas Índice (' + tipo + ')', entradasIdx],
+        ['2', 'Índices x Bloque', fbi],
+        ['2', 'Total Bloques Índice', bloquesIdx]
+    ]);
 }
 
 // --- Eventos de la sección de índices ---
