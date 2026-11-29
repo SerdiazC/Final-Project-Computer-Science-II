@@ -21,9 +21,17 @@ public final class AlgoritmosColoreado {
         "#fb8500", "#4361ee", "#f72585", "#52b788", "#a8dadc"
     };
 
+    /** Nombres visibles de la paleta, en el mismo orden que PALETA. */
+    private static final String[] NOMBRES_PALETA = {
+        "Rojo", "Azul acero", "Amarillo", "Morado", "Verde bosque",
+        "Naranja", "Azul eléctrico", "Rosa fucsia", "Verde menta",
+        "Celeste claro"
+    };
+
     private static final int LIMITE_POLINOMIO = 18;
     private static final int LIMITE_PASOS_POLINOMIO = 12;
     private static final int PROFUNDIDAD_PASOS_POLINOMIO = 3;
+    private static final int LIMITE_PASOS_ARISTAS = 12;
 
     private AlgoritmosColoreado() {
     }
@@ -67,8 +75,8 @@ public final class AlgoritmosColoreado {
         for (int i = 0; i < nombres.length; i++) {
             resultado.color(nombres[i], colores[i]);
             resultado.resaltarVertice(nombres[i]);
-            resultado.linea(nombres[i] + " → color " + (colores[i] + 1)
-                    + " (" + PALETA[colores[i] % PALETA.length] + ")");
+            resultado.linea(nombres[i] + " → "
+                    + NOMBRES_PALETA[colores[i] % NOMBRES_PALETA.length]);
         }
         resultado.linea("");
         if (grafo.numeroAristas() > LIMITE_POLINOMIO) {
@@ -148,11 +156,37 @@ public final class AlgoritmosColoreado {
     /** Colorea aristas de forma greedy con el menor índice cromático posible. */
     public static ResultadoGrafo aristas(Grafo grafo) {
         if (grafo.numeroAristas() == 0) {
-            return ResultadoGrafo.informacion("Coloreado de aristas",
+            ResultadoGrafo vacio = ResultadoGrafo.informacion("Coloreado de aristas",
                     "El grafo no tiene aristas para colorear.");
+            vacio.paso(new PasoGrafo(1,
+                    "E = ∅: no hay aristas que colorear, por lo que χ'(G) = 0."));
+            return vacio;
         }
         int[] colores = new int[grafo.numeroAristas()];
         Arrays.fill(colores, -1);
+        int paso = 0;
+        int pasosAsignacion = 0;
+        boolean omitidas = false;
+        int delta = gradoMaximo(grafo);
+        List<String> decisiones = new ArrayList<>();
+
+        ResultadoGrafo resultado = new ResultadoGrafo("texto",
+                "Coloreado de aristas",
+                "Índice Cromático χ'(G): " + (maximo(colores) + 1));
+        resultado.paso(new PasoGrafo(++paso,
+                "Un coloreado propio de aristas asigna colores distintos a aristas que "
+                + "comparten un extremo. χ'(G) es el mínimo número de colores."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Cota inferior: Δ(G) = " + delta
+                + ", porque las aristas incidentes en un vértice deben tener colores "
+                + "distintos; por tanto χ'(G) ≥ " + delta + "."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Por el teorema de Vizing, en un grafo simple χ'(G) es Δ(G) o Δ(G)+1. "
+                + "Aplicamos una estrategia greedy para obtener una coloración válida."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Regla greedy: recorrer las aristas en su orden y elegir para cada una "
+                + "el menor color no usado por las aristas vecinas ya coloreadas."));
+
         for (int i = 0; i < colores.length; i++) {
             Set<Integer> usados = new java.util.LinkedHashSet<>();
             Arista actual = grafo.getAristas().get(i);
@@ -170,19 +204,41 @@ public final class AlgoritmosColoreado {
                 color++;
             }
             colores[i] = color;
+            if (pasosAsignacion < LIMITE_PASOS_ARISTAS) {
+                decisiones.add("Arista " + actual.getNombre() + " ("
+                        + actual.getOrigen() + "," + actual.getDestino()
+                        + "): colores vecinos " + coloresUsados(usados)
+                        + "; se toma el menor libre → color " + (color + 1) + ".");
+                pasosAsignacion++;
+            } else {
+                omitidas = true;
+            }
         }
+        for (String decision : decisiones) {
+            resultado.paso(new PasoGrafo(++paso, decision));
+        }
+        if (omitidas) {
+            resultado.paso(new PasoGrafo(++paso,
+                    "Se omiten las asignaciones restantes; todas aplican la misma regla "
+                    + "de elegir el menor color disponible."));
+        }
+
         int índiceCromático = 0;
-        ResultadoGrafo resultado = new ResultadoGrafo("texto",
-                "Coloreado de aristas",
-                "Índice Cromático χ'(G): " + (índiceCromático + maximo(colores)));
         for (int i = 0; i < colores.length; i++) {
             Arista a = grafo.getAristas().get(i);
             índiceCromático = Math.max(índiceCromático, colores[i] + 1);
             resultado.color("e:" + a.getNombre(), colores[i]);
             resultado.resaltarArista(i);
-            resultado.linea(a.getNombre() + " → color " + (colores[i] + 1)
-                    + " (" + PALETA[colores[i] % PALETA.length] + ")");
+            resultado.linea(a.getNombre() + " → "
+                    + NOMBRES_PALETA[colores[i] % NOMBRES_PALETA.length]);
         }
+        resultado.paso(new PasoGrafo(++paso,
+                "El greedy terminó usando " + índiceCromático + " colores, de modo que "
+                + delta + " ≤ χ'(G) ≤ " + índiceCromático + "."
+                + (índiceCromático == delta
+                        ? " Como alcanza la cota inferior, χ'(G) = " + delta + "."
+                        : " El valor mostrado corresponde a la coloración greedy; "
+                          + "el óptimo podría ser menor.")));
         resultado.setMensaje("Índice Cromático χ'(G): " + índiceCromático);
         return resultado;
     }
@@ -193,6 +249,34 @@ public final class AlgoritmosColoreado {
             maximo = Math.max(maximo, valor);
         }
         return maximo;
+    }
+
+    /** Grado máximo Δ(G), cota inferior para el índice cromático de aristas. */
+    private static int gradoMaximo(Grafo grafo) {
+        Map<String, Integer> grados = new LinkedHashMap<>();
+        for (String nombre : grafo.nombres()) {
+            grados.put(nombre, 0);
+        }
+        for (Arista a : grafo.getAristas()) {
+            grados.merge(a.getOrigen(), 1, Integer::sum);
+            grados.merge(a.getDestino(), 1, Integer::sum);
+        }
+        int maximo = 0;
+        for (int valor : grados.values()) {
+            maximo = Math.max(maximo, valor);
+        }
+        return maximo;
+    }
+
+    private static String coloresUsados(Set<Integer> usados) {
+        if (usados.isEmpty()) {
+            return "{ }";
+        }
+        List<String> visibles = new ArrayList<>();
+        for (int color : usados) {
+            visibles.add(String.valueOf(color + 1));
+        }
+        return "{ " + String.join(", ", visibles) + " }";
     }
 
     private static boolean compartenVertice(Arista a, Arista b) {

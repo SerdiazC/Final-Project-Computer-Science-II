@@ -683,7 +683,6 @@
         <div class="grid-principal" role="group" aria-label="Submenús de grafos">
             <button class="boton-grande" data-grafocategoria="algoritmos">Algoritmos</button>
             <button class="boton-grande" data-grafocategoria="arboles">Árboles</button>
-            <button class="boton-grande" data-grafocategoria="conceptos">Conceptos</button>
             <button class="boton-grande" data-grafocategoria="operaciones">Operaciones</button>
             <button class="boton-grande" data-grafocategoria="matrices">Matrices</button>
             <button class="boton-grande" data-grafocategoria="coloreado">Coloreado</button>
@@ -711,6 +710,19 @@
             <button class="boton-grande" data-grafaarbol="expansionMax">Expansión máxima</button>
             <button class="boton-grande" data-grafaarbol="centro">Centro, radio y diámetro</button>
             <button class="boton-grande" data-grafaarbol="distancia">Distancia T1/T2</button>
+        </div>
+    </section>
+
+    <!-- ============ VISTA: COLOREADO (2 OPCIONES) ============ -->
+    <section class="vista-menu vista" id="vista-grafos-coloreado" hidden>
+        <h2>Coloreado</h2>
+        <div class="grid-principal" role="group" aria-label="Tipos de coloreado">
+            <button class="boton-grande" data-grafacoloreado="coloreadoVertices">
+                Coloreado de vértices
+            </button>
+            <button class="boton-grande" data-grafacoloreado="coloreadoAristas">
+                Coloreado de aristas
+            </button>
         </div>
     </section>
 
@@ -881,12 +893,6 @@
                 </div>
             </div>
 
-            <div id="grafoPanelConceptos" class="grafo-panel" hidden>
-                <div class="fila">
-                    <button id="grafoBtnConceptos" class="principal">⚡ Calcular centro del árbol</button>
-                </div>
-            </div>
-
             <div id="grafoPanelOperaciones" class="grafo-panel" hidden>
                 <div class="fila">
                     <label id="grafoCampoOperacion" hidden>
@@ -935,7 +941,7 @@
 
             <div id="grafoPanelColoreado" class="grafo-panel" hidden>
                 <div class="fila">
-                    <label>
+                    <label id="grafoCampoColoreado" hidden>
                         Modo
                         <select id="grafoColoreado">
                             <option value="coloreadoVertices">Coloreado de vértices</option>

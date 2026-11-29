@@ -227,8 +227,11 @@ public final class AlgoritmosConjuntos {
     public static ResultadoGrafo dominantes(Grafo grafo) {
         String[] nombres = grafo.nombres();
         if (nombres.length == 0) {
-            return ResultadoGrafo.informacion("Conjuntos dominantes",
+            ResultadoGrafo vacio = ResultadoGrafo.informacion("Conjuntos dominantes",
                     "El grafo no contiene vértices.");
+            vacio.paso(new PasoGrafo(1,
+                    "V = ∅: no hay vértices que dominar, por lo que γ(G) = 0."));
+            return vacio;
         }
         boolean[][] ady = adyacencia(grafo, nombres);
         List<List<String>> todos = new ArrayList<>();
@@ -288,6 +291,42 @@ public final class AlgoritmosConjuntos {
         resultadosConjuntos(resultado, totales);
         resultado.linea("Todos los Conjuntos Dominantes Encontrados:");
         resultadosConjuntos(resultado, todos);
+
+        int paso = 0;
+        resultado.paso(new PasoGrafo(++paso,
+                "Definición: D ⊆ V es dominante si todo vértice está en D o es "
+                + "adyacente a algún vértice de D. γ(G) es el menor tamaño posible."));
+        if (nombres.length <= LIMITE_ENUMERACION) {
+            resultado.paso(new PasoGrafo(++paso,
+                    "Enumeración: se revisan los 2^" + nombres.length + " − 1 = "
+                    + ((1L << nombres.length) - 1)
+                    + " subconjuntos no vacíos y se conservan los que dominan; "
+                    + "se encontraron " + todos.size() + "."));
+        } else {
+            resultado.paso(new PasoGrafo(++paso,
+                    "Enumeración: el grafo supera " + LIMITE_ENUMERACION
+                    + " vértices, por lo que se toma V como dominante de muestra."));
+        }
+        resultado.paso(new PasoGrafo(++paso,
+                "Mínimos (γ): el menor tamaño encontrado es γ(G) = " + gamma
+                + " y hay " + minimos.size() + " conjuntos con ese tamaño: "
+                + resumenConjuntos(minimos, 6) + "."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Independientes: entre los conjuntos mínimos, " + independientes.size()
+                + " tienen sus vértices dos a dos no adyacentes: "
+                + resumenConjuntos(independientes, 6) + "."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Conexos: entre los conjuntos mínimos, " + conexos.size()
+                + " inducen un subgrafo conexo: "
+                + resumenConjuntos(conexos, 6) + "."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Totales: entre los conjuntos mínimos, " + totales.size()
+                + " dominan también a sus propios vértices desde otro vértice del "
+                + "conjunto: " + resumenConjuntos(totales, 6) + "."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Todos los dominantes: se contabilizaron " + todos.size()
+                + " conjuntos dominantes; la lista completa está en el resultado."));
+
         for (String nombre : minimos.isEmpty() ? new ArrayList<String>() : minimos.get(0)) {
             resultado.color(nombre, 0);
             resultado.resaltarVertice(nombre);
@@ -620,6 +659,22 @@ public final class AlgoritmosConjuntos {
             }
         }
         return -1;
+    }
+
+    /** Resumen corto de conjuntos para los pasos del procedimiento. */
+    private static String resumenConjuntos(List<List<String>> conjuntos, int maximo) {
+        if (conjuntos.isEmpty()) {
+            return "∅";
+        }
+        List<String> visibles = new ArrayList<>();
+        for (int i = 0; i < Math.min(conjuntos.size(), maximo); i++) {
+            visibles.add("{ " + UtilGrafos.unir(conjuntos.get(i), ", ") + " }");
+        }
+        String texto = String.join(", ", visibles);
+        if (conjuntos.size() > maximo) {
+            texto += ", … (+" + (conjuntos.size() - maximo) + ")";
+        }
+        return texto;
     }
 
     private static void resultadosConjuntos(ResultadoGrafo resultado,

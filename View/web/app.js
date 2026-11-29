@@ -4371,7 +4371,6 @@ async function grafoCargarEstado() {
 const GRAFO_TITULOS = {
     algoritmos: 'Algoritmos',
     arboles: 'Árboles',
-    conceptos: 'Conceptos',
     operaciones: 'Operaciones',
     matrices: 'Matrices',
     coloreado: 'Coloreado',
@@ -4466,6 +4465,24 @@ async function grafoAbrirArbol(operacion) {
     grafoMensaje('');
 }
 
+/** Abre la vista de trabajo con un tipo de coloreado preseleccionado. */
+async function grafoAbrirColoreado(analisis) {
+    grafoAplicarCategoria('coloreado');
+    document.getElementById('grafoColoreado').value = analisis;
+    const etiquetas = {
+        coloreadoVertices: 'Coloreado de vértices',
+        coloreadoAristas: 'Coloreado de aristas'
+    };
+    grafoPonerTitulo(etiquetas[analisis] || analisis);
+    navegarA('vista-grafos',
+        ['Grafos', 'Coloreado', etiquetas[analisis] || analisis]);
+    await grafoCargarEstado();
+    // El grafo se conserva; el resultado anterior se limpia hasta Resolver.
+    grafoDatos.resultado = null;
+    grafoPintar();
+    grafoMensaje('');
+}
+
 /** Abre la vista de trabajo con una operación de grafos preseleccionada. */
 async function grafoAbrirOperacion(operacion) {
     grafoAplicarCategoria('operaciones');
@@ -4524,7 +4541,6 @@ function grafoPintarPaneles(esResultado) {
     const paneles = {
         algoritmos: 'grafoPanelAlgoritmos',
         arboles: 'grafoPanelArboles',
-        conceptos: 'grafoPanelConceptos',
         operaciones: 'grafoPanelOperaciones',
         matrices: 'grafoPanelMatrices',
         coloreado: 'grafoPanelColoreado',
@@ -4664,8 +4680,9 @@ function grafoDibujar(grafo, esResultado, opciones) {
     svg.setAttribute('height', alto);
 
     const idPunta = cfg.markerId || 'grafoPunta';
+    let defs = null;
     if (grafo.dirigido) {
-        const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+        defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
         const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
         marker.setAttribute('id', idPunta);
         marker.setAttribute('viewBox', '0 0 10 10');
@@ -4712,7 +4729,8 @@ function grafoDibujar(grafo, esResultado, opciones) {
         forma.setAttribute('class', 'grafo-linea'
             + (resaltada ? ' resaltada' : ''));
         if (colorManual) {
-            forma.setAttribute('stroke', colorManual);
+            // El estilo en línea gana sobre .grafo-linea.resaltada del CSS.
+            forma.style.stroke = colorManual;
         }
         forma.style.pointerEvents = 'stroke';
         forma.addEventListener('click', (evento) => {
@@ -4727,7 +4745,27 @@ function grafoDibujar(grafo, esResultado, opciones) {
         svg.appendChild(forma);
 
         if (grafo.dirigido && arista.v1 !== arista.v2) {
-            forma.setAttribute('marker-end', 'url(#' + idPunta + ')');
+            let idPuntaArista = idPunta;
+            if (colorManual && defs) {
+                idPuntaArista = idPunta + '-' + indice;
+                const marcador = document.createElementNS(
+                        'http://www.w3.org/2000/svg', 'marker');
+                marcador.setAttribute('id', idPuntaArista);
+                marcador.setAttribute('viewBox', '0 0 10 10');
+                marcador.setAttribute('refX', '9');
+                marcador.setAttribute('refY', '5');
+                marcador.setAttribute('markerWidth', '6');
+                marcador.setAttribute('markerHeight', '6');
+                marcador.setAttribute('orient', 'auto');
+                const puntaArista = document.createElementNS(
+                        'http://www.w3.org/2000/svg', 'path');
+                puntaArista.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');
+                puntaArista.setAttribute('class', 'grafo-flecha');
+                puntaArista.style.fill = colorManual;
+                marcador.appendChild(puntaArista);
+                defs.appendChild(marcador);
+            }
+            forma.setAttribute('marker-end', 'url(#' + idPuntaArista + ')');
         }
         const etiqueta = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         etiqueta.setAttribute('class', 'grafo-etiqueta');
@@ -4962,6 +5000,63 @@ function grafoPintarLineasAgrupadas(caja, resultado) {
     return true;
 }
 
+/** Secciones del procedimiento de conjuntos dominantes. */
+const GRAFO_SECCIONES_PASOS_DOMINANTES = [
+    { clave: 'Definición:', titulo: 'Resumen', abierto: true },
+    { clave: 'Enumeración:', titulo: 'Resumen', abierto: true },
+    { clave: 'Mínimos (γ):', titulo: 'Mínimos (γ)', abierto: true },
+    { clave: 'Independientes:', titulo: 'Independientes', abierto: false },
+    { clave: 'Conexos:', titulo: 'Conexos', abierto: false },
+    { clave: 'Totales:', titulo: 'Totales', abierto: false },
+    { clave: 'Todos los dominantes:', titulo: 'Todos los dominantes', abierto: false }
+];
+
+/** Organiza los pasos de dominantes en las mismas secciones del resultado. */
+function grafoPintarPasosDominantes(contenedor, resultado) {
+    if (resultado.titulo !== 'Conjuntos dominantes'
+            || !(resultado.pasos || []).length) {
+        return false;
+    }
+    const grupos = [];
+    (resultado.pasos || []).slice(-100).forEach((paso) => {
+        const definicion = GRAFO_SECCIONES_PASOS_DOMINANTES.find((seccion) =>
+            (paso.descripcion || '').startsWith(seccion.clave))
+            || (grupos.length ? grupos[grupos.length - 1].definicion
+                    : GRAFO_SECCIONES_PASOS_DOMINANTES[0]);
+        let grupo = grupos.find((actual) =>
+            actual.definicion.titulo === definicion.titulo);
+        if (!grupo) {
+            grupo = { definicion, pasos: [] };
+            grupos.push(grupo);
+        }
+        grupo.pasos.push(paso);
+    });
+    grupos.forEach((grupo) => {
+        const detalles = document.createElement('details');
+        detalles.className = 'grafo-resultado-seccion';
+        detalles.open = grupo.definicion.abierto;
+        const sumario = document.createElement('summary');
+        const etiqueta = document.createElement('span');
+        etiqueta.textContent = grupo.definicion.titulo;
+        const conteo = document.createElement('span');
+        conteo.className = 'grafo-seccion-conteo';
+        conteo.textContent = String(grupo.pasos.length);
+        sumario.append(etiqueta, conteo);
+        detalles.appendChild(sumario);
+        grupo.pasos.forEach((paso) => {
+            const bloque = document.createElement('div');
+            bloque.className = 'paso';
+            const titulo = document.createElement('strong');
+            titulo.textContent = 'Paso ' + paso.numero + ' — ';
+            bloque.appendChild(titulo);
+            bloque.appendChild(document.createTextNode(paso.descripcion || ''));
+            detalles.appendChild(bloque);
+        });
+        contenedor.appendChild(detalles);
+    });
+    return true;
+}
+
 /** Dibuja el reporte, los pasos y las matrices del último resultado. */
 function grafoPintarResultado(resultado) {
     const caja = document.getElementById('grafoResultado');
@@ -4987,15 +5082,17 @@ function grafoPintarResultado(resultado) {
             caja.appendChild(parrafo);
         });
     }
-    (resultado.pasos || []).slice(-100).forEach((paso) => {
-        const bloque = document.createElement('div');
-        bloque.className = 'paso';
-        const titulo = document.createElement('strong');
-        titulo.textContent = 'Paso ' + paso.numero + ' — ';
-        bloque.appendChild(titulo);
-        bloque.appendChild(document.createTextNode(paso.descripcion));
-        pasos.appendChild(bloque);
-    });
+    if (!grafoPintarPasosDominantes(pasos, resultado)) {
+        (resultado.pasos || []).slice(-100).forEach((paso) => {
+            const bloque = document.createElement('div');
+            bloque.className = 'paso';
+            const titulo = document.createElement('strong');
+            titulo.textContent = 'Paso ' + paso.numero + ' — ';
+            bloque.appendChild(titulo);
+            bloque.appendChild(document.createTextNode(paso.descripcion));
+            pasos.appendChild(bloque);
+        });
+    }
     (resultado.matrices || []).forEach((matriz) => {
         const tarjeta = document.createElement('div');
         tarjeta.className = 'grafo-matriz-tarjeta';
@@ -5307,6 +5404,8 @@ document.querySelectorAll('[data-grafocategoria]').forEach((boton) => {
             navegarA('vista-grafos-arboles', ['Grafos', 'Árboles']);
         } else if (categoria === 'operaciones') {
             navegarA('vista-grafos-operaciones', ['Grafos', 'Operaciones']);
+        } else if (categoria === 'coloreado') {
+            navegarA('vista-grafos-coloreado', ['Grafos', 'Coloreado']);
         } else {
             grafoAbrir(categoria);
         }
@@ -5322,6 +5421,12 @@ document.querySelectorAll('[data-grafaalgoritmo]').forEach((boton) => {
 document.querySelectorAll('[data-grafaarbol]').forEach((boton) => {
     boton.addEventListener('click', () => {
         grafoAbrirArbol(boton.dataset.grafaarbol);
+    });
+});
+
+document.querySelectorAll('[data-grafacoloreado]').forEach((boton) => {
+    boton.addEventListener('click', () => {
+        grafoAbrirColoreado(boton.dataset.grafacoloreado);
     });
 });
 
@@ -5482,10 +5587,6 @@ document.getElementById('grafoArbol').addEventListener('change', (evento) => {
 });
 document.getElementById('grafoBtnAlgoritmo').addEventListener('click', grafoEjecutarAlgoritmo);
 document.getElementById('grafoBtnArbol').addEventListener('click', grafoEjecutarArbol);
-document.getElementById('grafoBtnConceptos').addEventListener('click', () => {
-    document.getElementById('grafoArbol').value = 'centro';
-    grafoEjecutarArbol();
-});
 document.getElementById('grafoBtnOperacion').addEventListener('click', grafoEjecutarOperacion);
 document.getElementById('grafoBtnMatriz').addEventListener('click', grafoEjecutarMatriz);
 document.getElementById('grafoBtnColoreado').addEventListener('click', () => {
