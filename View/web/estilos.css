@@ -1673,6 +1673,17 @@ button.mudo:hover {
     min-height: 112px;
 }
 
+/* Texto un poco más grande en todos los submenús de Grafos. */
+#vista-grafos-menu .boton-grande,
+#vista-grafos-algoritmos .boton-grande,
+#vista-grafos-arboles .boton-grande,
+#vista-grafos-coloreado .boton-grande,
+#vista-grafos-operaciones .boton-grande,
+#vista-grafos-operaciones-uno .boton-grande,
+#vista-grafos-operaciones-dos .boton-grande {
+    font-size: 1.42rem;
+}
+
 /* Las vistas ocultas por el atributo [hidden] nunca deben mostrarse. */
 .vista[hidden] {
     display: none !important;
@@ -2658,6 +2669,20 @@ table.ind-tabla .ind-fila.comparando .ind-celda-clave {
     width: 100%;
     height: min(46vh, 430px);
     min-height: 260px;
+}
+
+/* Tipografía un poco más grande en todos los campos de parámetros de Grafos. */
+#vista-grafos input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+#vista-grafos select {
+    font-size: 1.05rem;
+}
+
+#vista-grafos .grafo-toolbar .fila label,
+#vista-grafos .grafo-panel .fila label,
+#vista-grafos .grafo-dos-cabecera label,
+#vista-grafos .fila label,
+#vista-grafos label.check {
+    font-size: 0.95rem;
 }
 
 @media (max-width: 860px) {

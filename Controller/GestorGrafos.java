@@ -121,8 +121,10 @@ public class GestorGrafos {
                     throw new IllegalArgumentException(
                             "El vértice '" + nombre + "' ya existe o el nombre está vacío.");
                 }
+                // Todo vértice nuevo entra al círculo; se reubican los existentes.
+                grafo.disponerEnCirculo();
                 return confirmar("Vértice agregado",
-                        "Vértice '" + nombre + "' agregado al grafo compartido.");
+                        "Vértice '" + nombre + "' agregado al grafo en disposición circular.");
             }
             case "arista": {
                 String nombre = texto(parametros, "nombre");
