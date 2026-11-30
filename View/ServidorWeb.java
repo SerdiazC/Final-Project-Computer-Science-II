@@ -340,11 +340,54 @@ public class ServidorWeb {
     }
 
     /**
-     * @return ruta absoluta de un recurso web colgando del directorio de
-     *         trabajo actual (la raíz del proyecto), donde vive View/web.
+     * Localiza un recurso web tanto en desarrollo como en el paquete .exe.
+     *
+     * En desarrollo se usa el directorio de trabajo (raíz del proyecto). En la
+     * imagen de jpackage los recursos están junto al ejecutable, asi que tambien
+     * se prueba la carpeta de la aplicacion y la carpeta del JAR.
+     *
+     * @return ruta absoluta del primer recurso encontrado; si no existe, devuelve
+     *         la ruta relativa clasica para que el mensaje de error sea claro.
      */
     private Path caminoWeb(String nombre) {
-        return Path.of(RUTA_RECURSOS, nombre).toAbsolutePath();
+        Path[] raices = new Path[6];
+        int total = 0;
+        raices[total++] = Path.of("").toAbsolutePath();
+
+        String appPath = System.getProperty("jpackage.app.path");
+        if (appPath != null && !appPath.isBlank()) {
+            raices[total++] = Path.of(appPath);
+        }
+
+        try {
+            Path fuente = Path.of(ServidorWeb.class.getProtectionDomain()
+                    .getCodeSource().getLocation().toURI());
+            if (Files.isDirectory(fuente)) {
+                raices[total++] = fuente;
+                if (fuente.getParent() != null) {
+                    raices[total++] = fuente.getParent();
+                }
+            } else {
+                Path carpetaJar = fuente.getParent();
+                if (carpetaJar != null) {
+                    raices[total++] = carpetaJar;
+                    if (carpetaJar.getParent() != null) {
+                        raices[total++] = carpetaJar.getParent();
+                    }
+                }
+            }
+        } catch (Exception ignorable) {
+            // Sin ubicacion de codigo: se mantiene la raiz del directorio actual.
+        }
+
+        for (int i = 0; i < total; i++) {
+            Path candidato = raices[i].resolve(RUTA_RECURSOS)
+                    .resolve(nombre).toAbsolutePath().normalize();
+            if (Files.isRegularFile(candidato)) {
+                return candidato;
+            }
+        }
+        return Path.of(RUTA_RECURSOS, nombre).toAbsolutePath().normalize();
     }
 
     /**
