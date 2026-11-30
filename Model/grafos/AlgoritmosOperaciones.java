@@ -46,6 +46,24 @@ public final class AlgoritmosOperaciones {
         return resultado;
     }
 
+    /** Resultado de una operación sobre un solo grafo, con procedimiento. */
+    private static ResultadoGrafo resultadoUnitario(String titulo, Grafo entrada,
+            Grafo salida, String mensaje, String regla) {
+        ResultadoGrafo resultado = resultadoGrafo(titulo, salida, mensaje);
+        int n = 0;
+        resultado.paso(new PasoGrafo(++n,
+                "Datos: el grafo de entrada tiene |V| = " + entrada.numeroVertices()
+                + " y |E| = " + entrada.numeroAristas() + "."));
+        resultado.paso(new PasoGrafo(++n, "Regla: " + regla + "."));
+        resultado.paso(new PasoGrafo(++n,
+                "Resultado: V = " + lista(salida.nombres(), 12) + "; E = "
+                + listaAristas(salida, 12) + "."));
+        resultado.paso(new PasoGrafo(++n,
+                "Comprobación: la salida tiene |V| = " + salida.numeroVertices()
+                + " y |E| = " + salida.numeroAristas() + ". " + mensaje));
+        return resultado;
+    }
+
     /** Conjunto legible, recortado cuando tiene muchos elementos. */
     private static String lista(String[] valores, int maximo) {
         if (valores.length == 0) {
@@ -119,8 +137,11 @@ public final class AlgoritmosOperaciones {
                     ? nuevo : a.getDestino();
             salida.agregarArista(a.getNombre(), origen, destino, a.getPeso());
         }
-        return resultadoGrafo("Fusión de vértices", salida,
-                "Vértices '" + v1 + "' y '" + v2 + "' fusionados como '" + nuevo + "'.");
+        String mensaje = "Vértices '" + v1 + "' y '" + v2
+                + "' fusionados como '" + nuevo + "'.";
+        return resultadoUnitario("Fusión de vértices", grafo, salida, mensaje,
+                "Se sustituyen '" + v1 + "' y '" + v2 + "' por un único vértice '"
+                + nuevo + "' y se redirigen todas sus aristas incidentes.");
     }
 
     /** Elimina un vértice y todas sus aristas incidentes. */
@@ -132,8 +153,10 @@ public final class AlgoritmosOperaciones {
         }
         Grafo salida = grafo.copia();
         salida.eliminarVertice(nombre);
-        return resultadoGrafo("Eliminación de vértice", salida,
-                "Vértice '" + nombre + "' eliminado junto con sus aristas.");
+        String mensaje = "Vértice '" + nombre + "' eliminado junto con sus aristas.";
+        return resultadoUnitario("Eliminación de vértice", grafo, salida, mensaje,
+                "Se retira '" + nombre + "' de V y se eliminan todas las aristas "
+                + "que tenían ese vértice como extremo.");
     }
 
     /** Contrae una arista en un vértice "(a*b)", conservando las incidentes. */
@@ -163,8 +186,10 @@ public final class AlgoritmosOperaciones {
         }
         salida.getAristas().clear();
         salida.getAristas().addAll(conservadas);
-        return resultadoGrafo("Contracción de arista", salida,
-                "Arista '" + nombreArista + "' contraída en '" + nuevo + "'.");
+        String mensaje = "Arista '" + nombreArista + "' contraída en '" + nuevo + "'.";
+        return resultadoUnitario("Contracción de arista", grafo, salida, mensaje,
+                "Se identifican los extremos de '" + nombreArista + "' en un solo "
+                + "vértice '" + nuevo + "'; se suprime esa arista y se redirigen las incidentes.");
     }
 
     private static String redirigir(String nombre, Arista contraida, String nuevo) {
@@ -184,8 +209,11 @@ public final class AlgoritmosOperaciones {
         }
         Grafo salida = grafo.copia();
         salida.agregarArista(nombreArista, origen, destino, peso);
-        return resultadoGrafo("Adición de arista", salida,
-                "Arista '" + nombreArista + "' agregada correctamente.");
+        String mensaje = "Arista '" + nombreArista + "' agregada correctamente.";
+        return resultadoUnitario("Adición de arista", grafo, salida, mensaje,
+                "Se verifica que '" + origen + "' y '" + destino + "' existen y se "
+                + "incorpora '" + nombreArista + "' a E con peso "
+                + UtilGrafos.numero(peso) + ".");
     }
 
     /** Elimina una arista por nombre. */
@@ -196,8 +224,9 @@ public final class AlgoritmosOperaciones {
         }
         Grafo salida = grafo.copia();
         salida.eliminarArista(nombre);
-        return resultadoGrafo("Eliminación de arista", salida,
-                "Arista '" + nombre + "' eliminada correctamente.");
+        String mensaje = "Arista '" + nombre + "' eliminada correctamente.";
+        return resultadoUnitario("Eliminación de arista", grafo, salida, mensaje,
+                "Se localiza '" + nombre + "' en E y se retira sin modificar V.");
     }
 
     // ------------------------------------------------------------------
@@ -385,9 +414,11 @@ public final class AlgoritmosOperaciones {
             }
         }
         salida.disponerEnCirculo();
-        return new ResultadoGrafo("grafo", "Complemento",
-                "Complemento calculado: " + salida.numeroAristas()
-                + " aristas nuevas.").conGrafo(salida);
+        String mensaje = "Complemento calculado: " + salida.numeroAristas()
+                + " aristas nuevas.";
+        return resultadoUnitario("Complemento", grafo, salida, mensaje,
+                "Se conservan los vértices y se crean todas las aristas ausentes "
+                + "entre pares distintos de vértices.");
     }
 
     /** Nombre que recibe en la salida un vértice del segundo grafo. */

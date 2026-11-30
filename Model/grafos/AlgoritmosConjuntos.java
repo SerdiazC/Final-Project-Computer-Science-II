@@ -28,17 +28,27 @@ public final class AlgoritmosConjuntos {
 
     public static ResultadoGrafo verticesIndependientes(Grafo grafo) {
         if (grafo.numeroVertices() == 0) {
-            return ResultadoGrafo.informacion("Independencia de vértices",
+            ResultadoGrafo vacio = ResultadoGrafo.informacion(
+                    "Independencia de vértices",
                     "El grafo no contiene vértices.");
+            vacio.paso(new PasoGrafo(1,
+                    "V = ∅: no existen conjuntos independientes no vacíos, por lo que α(G) = 0."));
+            return vacio;
         }
         String[] nombres = grafo.nombres();
         boolean[][] ady = adyacencia(grafo, nombres);
         List<List<String>> maximales = new ArrayList<>();
         List<List<String>> maximos = new ArrayList<>();
         if (nombres.length > LIMITE_ENUMERACION) {
-            return ResultadoGrafo.informacion("Independencia de vértices",
+            ResultadoGrafo limite = ResultadoGrafo.informacion(
+                    "Independencia de vértices",
                     "El grafo supera " + LIMITE_ENUMERACION
                     + " vértices; se omite la enumeración exhaustiva.");
+            limite.paso(new PasoGrafo(1,
+                    "Con " + nombres.length + " vértices se superan las 2^"
+                    + LIMITE_ENUMERACION + " combinaciones permitidas; se omite "
+                    + "la enumeración exhaustiva de conjuntos independientes."));
+            return limite;
         }
         exponerIndependientes(nombres, ady, null, 0, new ArrayList<>(),
                 maximos, maximales);
@@ -64,6 +74,26 @@ public final class AlgoritmosConjuntos {
         List<List<String>> dominantes = minimosDominantes(grafo, nombres, ady, 10);
         resultado.linea("Conjuntos Dominantes (Muestra):");
         resultadosConjuntos(resultado, dominantes);
+
+        int paso = 0;
+        resultado.paso(new PasoGrafo(++paso,
+                "Definición: S ⊆ V es independiente si ningún par de vértices de S "
+                + "está unido por una arista; α(G) es el mayor tamaño posible."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Enumeración: se revisan los 2^" + nombres.length
+                + " − 1 subconjuntos no vacíos y se descartan los que contienen "
+                + "vértices adyacentes."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Maximales: se conservaron " + maximales.size()
+                + " conjuntos independientes maximales; no admiten otro vértice "
+                + "sin perder la independencia."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Máximos: " + maximos.size()
+                + " conjuntos alcanzan α(G) = " + alfa + ": "
+                + resumenConjuntos(maximos, 6) + "."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Dominantes de muestra: se calculan hasta 10 conjuntos dominantes "
+                + "sobre la misma matriz de adyacencia para compararlos."));
 
         for (String nombre : maximos.isEmpty() ? new ArrayList<String>() : maximos.get(0)) {
             resultado.color(nombre, 0);
@@ -130,14 +160,24 @@ public final class AlgoritmosConjuntos {
 
     public static ResultadoGrafo aristasIndependientes(Grafo grafo) {
         if (grafo.numeroAristas() == 0) {
-            return ResultadoGrafo.informacion("Independencia de aristas",
+            ResultadoGrafo vacio = ResultadoGrafo.informacion(
+                    "Independencia de aristas",
                     "El grafo no tiene aristas para evaluar.");
+            vacio.paso(new PasoGrafo(1,
+                    "E = ∅: no se puede formar ningún pareamiento, por lo que α'(G) = 0."));
+            return vacio;
         }
         int m = grafo.numeroAristas();
         if (m > LIMITE_ENUMERACION) {
-            return ResultadoGrafo.informacion("Independencia de aristas",
+            ResultadoGrafo limite = ResultadoGrafo.informacion(
+                    "Independencia de aristas",
                     "El grafo supera " + LIMITE_ENUMERACION
                     + " aristas; se omite la enumeración exhaustiva.");
+            limite.paso(new PasoGrafo(1,
+                    "Con " + m + " aristas se superan las 2^" + LIMITE_ENUMERACION
+                    + " combinaciones permitidas; se omite la enumeración "
+                    + "exhaustiva de pareamientos."));
+            return limite;
         }
         boolean[][] conflicto = new boolean[m][m];
         for (int i = 0; i < m; i++) {
@@ -170,6 +210,27 @@ public final class AlgoritmosConjuntos {
         resultadosIndices(resultado, grafo, maximos);
         resultado.linea("Conjuntos Maximales:");
         resultadosIndices(resultado, grafo, maximales);
+        int paso = 0;
+        resultado.paso(new PasoGrafo(++paso,
+                "Definición: M ⊆ E es independiente de aristas o pareamiento si "
+                + "sus aristas no comparten vértices; α'(G) es su mayor tamaño."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Conflicto: se construye una matriz " + m + " × " + m
+                + " donde cada casilla marca si dos aristas comparten un vértice."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Enumeración: se revisan los 2^" + m
+                + " − 1 subconjuntos no vacíos y se descartan los que tienen "
+                + "aristas en conflicto."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Maximales: se conservaron " + maximales.size()
+                + " pareamientos maximales; no admiten otra arista sin conflicto."));
+        resultado.paso(new PasoGrafo(++paso,
+                "Máximos: " + maximos.size()
+                + " pareamientos alcanzan α'(G) = " + maximaCantidad + ". "
+                + (maximos.isEmpty() ? "No existe."
+                : "Uno de ellos es { "
+                + nombresDeAristas(grafo, maximos.get(0)) + " }.")));
+
         for (int i : maximos.isEmpty() ? new ArrayList<Integer>() : maximos.get(0)) {
             resultado.color("e:" + grafo.getAristas().get(i).getNombre(), 0);
             resultado.resaltarArista(i);

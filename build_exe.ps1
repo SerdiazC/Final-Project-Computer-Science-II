@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 $raiz = $PSScriptRoot
 $entrada = Join-Path $raiz 'build\exe-input'
 $destino = Join-Path $raiz 'build\dist'
+$clases = Join-Path $raiz 'build\classes'
 $nombreApp = 'CienciasII'
 
 # Localiza el JDK (javac no siempre está en PATH).
@@ -33,17 +34,23 @@ if (-not (Test-Path $javac)) { throw "No se encontro javac en: $javac" }
 if (-not (Test-Path $jar)) { throw "No se encontro jar en: $jar" }
 if (-not (Test-Path $jpackage)) { throw "No se encontro jpackage en: $jpackage" }
 
-# 1) Compila el código fuente.
+# 1) Compila el código fuente en una carpeta limpia. IntelliJ puede dejar
+#    copias de build/ dentro de out/, que inflarían el JAR si se empaquetan.
 Write-Host 'Compilando el proyecto...'
-& $javac -encoding UTF-8 -d (Join-Path $raiz 'out') `
-    (Get-ChildItem -Path $raiz -Recurse -Filter *.java).FullName
+if (Test-Path $clases) { Remove-Item $clases -Recurse -Force }
+New-Item -ItemType Directory -Path $clases -Force | Out-Null
+$fuentes = @(Get-ChildItem -Path $raiz -Recurse -Filter *.java | Where-Object {
+    $_.FullName -notmatch '\\(out|build)\\' -and
+    $_.FullName -notmatch '\\build_exe-input\\'
+} | Select-Object -ExpandProperty FullName)
+& $javac -encoding UTF-8 -d $clases $fuentes
 if ($LASTEXITCODE -ne 0) { throw 'La compilación falló.' }
 
 # 2) Prepara la entrada de jpackage.
 if (Test-Path $entrada) { Remove-Item $entrada -Recurse -Force }
 New-Item -ItemType Directory -Path $entrada -Force | Out-Null
 $jarApp = Join-Path $entrada "$nombreApp.jar"
-& $jar --create --file $jarApp --main-class Main -C (Join-Path $raiz 'out') .
+& $jar --create --file $jarApp --main-class Main -C $clases .
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el JAR ejecutable.' }
 
 # 3) Crea la imagen de aplicación con runtime incluido.

@@ -811,12 +811,12 @@
                     Cantidad
                     <input type="number" id="grafoCantidad" value="5" min="1" max="50">
                 </label>
-                <label>
+                <label id="grafoCampoOrigen">
                     Origen
                     <input type="text" id="grafoOrigen" maxlength="30"
                         autocomplete="off" placeholder="1">
                 </label>
-                <label>
+                <label id="grafoCampoDestino">
                     Destino
                     <input type="text" id="grafoDestino" maxlength="30"
                         autocomplete="off" placeholder="2">
@@ -849,6 +849,11 @@
                             <span id="grafoEtiquetaNombreVertice">Nombre del vértice (opcional)</span>
                             <input type="text" id="grafoNombreVertice" maxlength="30"
                                 autocomplete="off" placeholder="Automático">
+                        </label>
+                        <label id="grafoCampoNombreVertice2" hidden>
+                            <span id="grafoEtiquetaNombreVertice2">Segundo vértice (obligatorio)</span>
+                            <input type="text" id="grafoNombreVertice2" maxlength="30"
+                                autocomplete="off" placeholder="2">
                         </label>
                         <label id="grafoCampoNombreArista">
                             <span id="grafoEtiquetaNombreArista">Nombre de la arista (opcional)</span>

@@ -62,6 +62,31 @@ public final class AlgoritmosMatrices {
             default:
                 break;
         }
+        String[] reglas = {
+            "A[i][j] = 1 si existe al menos una arista entre v_i y v_j; en otro caso 0.",
+            "B[i][j] = 1 si la arista e_j es incidente en v_i, 2 si es un bucle en v_i y 0 en caso contrario.",
+            "C[i][j] = 1 si las aristas e_i y e_j comparten algún vértice (i ≠ j); en otro caso 0.",
+            "Cada fila representa un circuito y cada columna una arista; 1 indica que la arista pertenece al circuito.",
+            "Se parte de un árbol de expansión; cada circuito fundamental aparece al añadir una cuerda.",
+            "Cada fila representa un conjunto de corte y 1 indica qué aristas lo forman.",
+            "Cada corte fundamental se obtiene al retirar una rama del árbol de expansión."
+        };
+        int paso = 0;
+        resultado.paso(new PasoGrafo(++paso,
+                "Datos: |V| = " + grafo.numeroVertices() + " y |E| = "
+                + grafo.numeroAristas() + "."));
+        resultado.paso(new PasoGrafo(++paso, "Regla: " + reglas[tipo]));
+        Matriz matriz = resultado.getMatrices().isEmpty()
+                ? null : resultado.getMatrices().get(0);
+        if (matriz != null) {
+            resultado.paso(new PasoGrafo(++paso,
+                    "Dimensiones: " + matriz.getTitulo() + " tiene "
+                    + matriz.getFilas().length + " filas × "
+                    + matriz.getColumnas().length + " columnas."));
+        }
+        resultado.paso(new PasoGrafo(++paso,
+                "Se recorren filas y columnas y se marca cada casilla según la "
+                + "regla; la tabla resultante se muestra en Matrices."));
         return resultado;
     }
 

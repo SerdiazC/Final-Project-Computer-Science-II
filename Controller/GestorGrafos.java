@@ -14,6 +14,7 @@ import Model.grafos.AlgoritmosRutas;
 import Model.grafos.Arista;
 import Model.grafos.Grafo;
 import Model.grafos.LectorJsonGrafo;
+import Model.grafos.PasoGrafo;
 import Model.grafos.ResultadoGrafo;
 import Model.grafos.Vertice;
 
@@ -401,6 +402,9 @@ public class GestorGrafos {
         String objeto = texto(parametros, "objeto");
         int color = entero(parametros, "color", 0);
         resultado.color(objeto, color);
+        resultado.paso(new PasoGrafo(resultado.getPasos().size() + 1,
+                "Se asignó manualmente el color " + color + " al elemento '"
+                + objeto + "' sobre el resultado ya calculado."));
         return resultado;
     }
 
@@ -411,7 +415,11 @@ public class GestorGrafos {
     }
 
     private ResultadoGrafo confirmar(String titulo, String mensaje) {
-        return guardar(ResultadoGrafo.informacion(titulo, mensaje));
+        ResultadoGrafo confirmacion = ResultadoGrafo.informacion(titulo, mensaje);
+        confirmacion.paso(new PasoGrafo(1, "Acción ejecutada: " + titulo + "."));
+        confirmacion.paso(new PasoGrafo(2,
+                "Se aplicó el cambio sobre el grafo activo: " + mensaje));
+        return guardar(confirmacion);
     }
 
     /** Serializa un área al formato {"v":[...],"a":[...]} de Python. */

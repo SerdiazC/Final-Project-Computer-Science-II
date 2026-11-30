@@ -15,6 +15,14 @@ public final class AlgoritmosArboles {
     private AlgoritmosArboles() {
     }
 
+    /** Resultado informativo que siempre deja un paso visible. */
+    private static ResultadoGrafo informacion(String titulo, String mensaje,
+            String explicacion) {
+        ResultadoGrafo resultado = ResultadoGrafo.informacion(titulo, mensaje);
+        resultado.paso(new PasoGrafo(1, explicacion));
+        return resultado;
+    }
+
     // ------------------------------------------------------------------
     // EXPANSIÓN MÍNIMA / MÁXIMA (KRUSKAL) Y ANÁLISIS ASOCIADO
     // ------------------------------------------------------------------
@@ -23,12 +31,16 @@ public final class AlgoritmosArboles {
     public static ResultadoGrafo expansion(Grafo grafo, boolean minimo) {
         String etiqueta = minimo ? "mínima" : "máxima";
         if (grafo.numeroVertices() < 2) {
-            return ResultadoGrafo.informacion("Expansión " + etiqueta,
-                    "El grafo estructural requiere al menos 2 vértices mapeados.");
+            return informacion("Expansión " + etiqueta,
+                    "El grafo estructural requiere al menos 2 vértices mapeados.",
+                    "Un árbol de expansión necesita al menos 2 vértices; el grafo "
+                    + "tiene " + grafo.numeroVertices() + ".");
         }
         if (grafo.numeroAristas() == 0) {
-            return ResultadoGrafo.informacion("Expansión " + etiqueta,
-                    "Grafo vacío. Inserte aristas ponderadas para calcular el árbol.");
+            return informacion("Expansión " + etiqueta,
+                    "Grafo vacío. Inserte aristas ponderadas para calcular el árbol.",
+                    "Con |V| = " + grafo.numeroVertices()
+                    + " se necesitan al menos |V| − 1 aristas; hay 0.");
         }
 
         AlgoritmosCircuitos.ArbolExpansion arbol =
@@ -256,15 +268,19 @@ public final class AlgoritmosArboles {
     public static ResultadoGrafo centro(Grafo grafo) {
         String[] nombres = grafo.nombres();
         if (grafo.numeroVertices() == 0) {
-            return ResultadoGrafo.informacion("Centro del árbol",
-                    "El grafo no tiene vértices.");
+            return informacion("Centro del árbol",
+                    "El grafo no tiene vértices.",
+                    "V = ∅: no se puede calcular excentricidad, radio ni centro.");
         }
         if (grafo.numeroAristas() != nombres.length - 1
                 || !UtilGrafos.esConexo(new LinkedHashSet<>(
                         grafo.getVertices().keySet()), grafo.getAristas())) {
-            return ResultadoGrafo.informacion("Centro del árbol",
+            return informacion("Centro del árbol",
                     "Error: El grafo no es un árbol válido "
-                    + "(debe ser conexo y no vacío).");
+                    + "(debe ser conexo y no vacío).",
+                    "Un árbol conexo con |V| = " + nombres.length
+                    + " debe tener |E| = " + (nombres.length - 1)
+                    + "; el grafo tiene " + grafo.numeroAristas() + ".");
         }
 
         int[][] distancias = new int[nombres.length][nombres.length];
@@ -401,14 +417,18 @@ public final class AlgoritmosArboles {
     /** D(T1,T2) = (Σ |w1(e) - w2(e)|) / 2, con arista ausente = 0. */
     public static ResultadoGrafo distanciaArboles(Grafo primero, Grafo segundo) {
         if (!esArbol(primero)) {
-            return ResultadoGrafo.informacion("Distancia entre árboles",
+            return informacion("Distancia entre árboles",
                     "El grafo T1 no es un árbol válido "
-                    + "(debe ser conexo y sin ciclos).");
+                    + "(debe ser conexo y sin ciclos).",
+                    "T1 no cumple |E| = |V| − 1 y conexidad, por lo que no es "
+                    + "un árbol ponderado válido.");
         }
         if (!esArbol(segundo)) {
-            return ResultadoGrafo.informacion("Distancia entre árboles",
+            return informacion("Distancia entre árboles",
                     "El grafo T2 no es un árbol válido "
-                    + "(debe ser conexo y sin ciclos).");
+                    + "(debe ser conexo y sin ciclos).",
+                    "T2 no cumple |E| = |V| − 1 y conexidad, por lo que no es "
+                    + "un árbol ponderado válido.");
         }
         Map<String, Double> primeroMapa = pesos(primero);
         Map<String, Double> segundoMapa = pesos(segundo);
@@ -454,13 +474,19 @@ public final class AlgoritmosArboles {
                 new String[]{"Arista", "w1(e)", "w2(e)", "|w1-w2|", "Ubicación"},
                 filas));
 
-        int[] contador = {0};
+        int paso = 0;
+        resultado.paso(new PasoGrafo(++paso,
+                "Se comparan las aristas de T1 y T2; una arista ausente se toma "
+                + "con peso 0."));
         for (String clave : todas) {
-            resultado.paso(new PasoGrafo(++contador[0], "Arista " + clave
+            resultado.paso(new PasoGrafo(++paso, "Arista " + clave
                     + ": |" + UtilGrafos.numero(primeroMapa.getOrDefault(clave, 0.0))
                     + " - " + UtilGrafos.numero(segundoMapa.getOrDefault(clave, 0.0))
-                    + "| = " + filas[contador[0] - 1][3]));
+                    + "| = " + filas[paso - 2][3]));
         }
+        resultado.paso(new PasoGrafo(++paso,
+                "D(T1,T2) = Σ|w1(e) − w2(e)| / 2 = "
+                + UtilGrafos.numero(distancia) + "."));
         return resultado;
     }
 

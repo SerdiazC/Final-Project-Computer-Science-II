@@ -5226,8 +5226,16 @@ function grafoPintarResultado(resultado) {
             caja.appendChild(parrafo);
         });
     }
+    const pasosParaPintar = (resultado.pasos || []).slice();
+    if (pasosParaPintar.length === 0) {
+        pasosParaPintar.push({
+            numero: 1,
+            descripcion: (resultado.titulo ? resultado.titulo + ': ' : '')
+                + (resultado.mensaje || 'Acción ejecutada correctamente.')
+        });
+    }
     if (!grafoPintarPasosDominantes(pasos, resultado)) {
-        (resultado.pasos || []).slice(-100).forEach((paso) => {
+        pasosParaPintar.slice(-100).forEach((paso) => {
             const bloque = document.createElement('div');
             bloque.className = 'paso';
             const titulo = document.createElement('strong');
@@ -5433,8 +5441,10 @@ function grafoEjecutarOperacion() {
     const parametros = { operacion: operacion };
     try {
         if (operacion === 'fusion') {
-            parametros.v1 = grafoCampoObligatorio('grafoOrigen', 'Escriba el primer vértice.');
-            parametros.v2 = grafoCampoObligatorio('grafoDestino', 'Escriba el segundo vértice.');
+            parametros.v1 = grafoCampoObligatorio('grafoNombreVertice',
+                'Escriba el primer vértice.');
+            parametros.v2 = grafoCampoObligatorio('grafoNombreVertice2',
+                'Escriba el segundo vértice.');
         } else if (operacion === 'eliminarVertice') {
             parametros.nombre = grafoCampoObligatorio('grafoNombreVertice',
                 'Escriba el nombre del vértice.');
@@ -5692,6 +5702,7 @@ function grafoActualizarCamposOperacion() {
     const soloArista = esOperacion && operacion === 'eliminarArista';
     const contraccion = esOperacion && operacion === 'contraccion';
     const soloVertice = esOperacion && operacion === 'eliminarVertice';
+    const fusion = esOperacion && operacion === 'fusion';
     // La adición se hace con el botón "Agregar arista" de la barra superior.
     if (esOperacion) {
         document.getElementById('grafoBtnOperacion').hidden = esAdicion;
@@ -5700,10 +5711,16 @@ function grafoActualizarCamposOperacion() {
         document.getElementById('grafoBtnOperacion').hidden = false;
     }
     document.getElementById('grafoCampoNombreVertice').hidden = soloArista;
-    document.getElementById('grafoCampoNombreArista').hidden = soloVertice;
-    document.getElementById('grafoEtiquetaNombreVertice').textContent = soloVertice
-        ? 'Nombre del vértice (obligatorio)'
+    document.getElementById('grafoCampoNombreVertice2').hidden = !fusion;
+    document.getElementById('grafoCampoNombreArista').hidden = soloVertice || fusion;
+    // En fusión se usan los campos de vértices, no los genéricos Origen/Destino.
+    document.getElementById('grafoCampoOrigen').hidden = fusion;
+    document.getElementById('grafoCampoDestino').hidden = fusion;
+    document.getElementById('grafoEtiquetaNombreVertice').textContent = fusion
+        ? 'Primer vértice (obligatorio)'
+        : soloVertice ? 'Nombre del vértice (obligatorio)'
         : 'Nombre del vértice (opcional)';
+    document.getElementById('grafoNombreVertice').placeholder = fusion ? '1' : 'Automático';
     document.getElementById('grafoEtiquetaNombreArista').textContent =
         soloArista || contraccion || esAdicion
             ? 'Nombre de la arista (obligatorio)'
